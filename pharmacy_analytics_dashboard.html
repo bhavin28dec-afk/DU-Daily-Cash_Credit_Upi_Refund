@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DMIHER Pharmacy Analytics Dashboard — May 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161e;
+    --bg3: #1a1e2a;
+    --bg4: #222636;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --text2: #8a8fa8;
+    --text3: #555c72;
+    --accent: #4f8ef7;
+    --accent2: #3dd68c;
+    --danger: #f75b5b;
+    --warn: #f7b84b;
+    --purple: #9b7cf7;
+    --pink: #f77cc2;
+    --teal: #3dd6c8;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  [data-theme="light"] {
+    --bg: #f0f2f8;
+    --bg2: #ffffff;
+    --bg3: #f7f8fc;
+    --bg4: #eaecf4;
+    --border: rgba(0,0,0,0.08);
+    --border2: rgba(0,0,0,0.14);
+    --text: #1a1e2e;
+    --text2: #5a6080;
+    --text3: #99a0b8;
+    --accent: #1a5fe8;
+    --accent2: #1a9e5f;
+    --danger: #d93030;
+    --warn: #d4880a;
+    --purple: #6b3ee8;
+    --pink: #cc2e88;
+    --teal: #1a9e96;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; width: 220px;
+    background: var(--bg2); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; z-index: 100;
+    transition: width .25s;
+  }
+  .sidebar.collapsed { width: 60px; }
+  .sidebar-logo {
+    padding: 18px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .logo-text { font-size: 13px; font-weight: 600; line-height: 1.3; overflow: hidden; white-space: nowrap; }
+  .logo-sub { font-size: 10px; color: var(--text2); }
+  .sidebar-nav { flex: 1; padding: 10px 8px; overflow-y: auto; }
+  .nav-section { font-size: 10px; color: var(--text3); padding: 10px 8px 4px; letter-spacing: .08em; text-transform: uppercase; overflow: hidden; white-space: nowrap; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+    border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text2);
+    transition: all .15s; white-space: nowrap; overflow: hidden;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: rgba(79,142,247,.12); color: var(--accent); }
+  .nav-icon { font-size: 17px; flex-shrink: 0; }
+  .sidebar-footer { padding: 10px 8px 14px; border-top: 1px solid var(--border); }
+  .theme-btn {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+    border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text2);
+    background: none; border: none; width: 100%; transition: all .15s;
+  }
+  .theme-btn:hover { background: var(--bg3); color: var(--text); }
+  /* MAIN */
+  .main { margin-left: 220px; transition: margin .25s; }
+  .sidebar.collapsed ~ .main { margin-left: 60px; }
+  /* TOPBAR */
+  .topbar {
+    position: sticky; top: 0; z-index: 90;
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    padding: 0 24px; height: 58px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .menu-toggle { background: none; border: none; cursor: pointer; color: var(--text2); font-size: 20px; padding: 4px; }
+  .page-title { font-size: 16px; font-weight: 600; color: var(--text); }
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 12px; min-width: 220px;
+  }
+  .search-box input { background: none; border: none; color: var(--text); font-size: 13px; outline: none; flex: 1; width: 100%; }
+  .search-box input::placeholder { color: var(--text3); }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .tb-badge {
+    font-size: 11px; padding: 4px 10px; border-radius: 20px; font-weight: 500;
+    background: rgba(61,214,140,.12); color: var(--accent2); border: 1px solid rgba(61,214,140,.2);
+  }
+  .tb-badge.warn { background: rgba(247,184,75,.12); color: var(--warn); border-color: rgba(247,184,75,.2); }
+  .export-btn {
+    display: flex; align-items: center; gap: 6px; padding: 7px 14px;
+    border-radius: 8px; border: 1px solid var(--border2);
+    background: var(--bg3); color: var(--text2); font-size: 12px; cursor: pointer;
+    transition: all .15s;
+  }
+  .export-btn:hover { background: var(--bg4); color: var(--text); }
+  .export-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .export-btn.primary:hover { opacity: .88; }
+  /* PAGE CONTENT */
+  .page-content { padding: 22px 24px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 18px;
+    background: var(--bg2); border: 1px solid var(--border);
+    padding: 10px 16px; border-radius: 10px;
+  }
+  .filter-label { font-size: 11px; color: var(--text3); margin-right: 4px; }
+  .filter-select, .filter-input {
+    font-size: 12px; padding: 5px 10px; border-radius: 7px;
+    border: 1px solid var(--border2); background: var(--bg3); color: var(--text);
+    cursor: pointer; outline: none;
+  }
+  .filter-divider { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  .filter-btn {
+    font-size: 12px; padding: 5px 12px; border-radius: 7px;
+    border: 1px solid var(--border2); background: none; color: var(--text2);
+    cursor: pointer; transition: all .15s;
+  }
+  .filter-btn:hover, .filter-btn.active { background: var(--bg4); color: var(--text); }
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+    transition: border-color .15s;
+  }
+  .kpi-card:hover { border-color: var(--border2); }
+  .kpi-label { font-size: 11px; color: var(--text2); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .kpi-icon { font-size: 14px; }
+  .kpi-val { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1; }
+  .kpi-sub { font-size: 11px; margin-top: 6px; }
+  .kpi-sub.up { color: var(--accent2); }
+  .kpi-sub.dn { color: var(--danger); }
+  .kpi-sub.neu { color: var(--text2); }
+  /* CHART GRID */
+  .chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .chart-grid-3 { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .chart-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
+  }
+  .chart-card.wide { grid-column: 1 / -1; }
+  .chart-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .chart-sub { font-size: 11px; color: var(--text2); margin-bottom: 14px; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+  /* TABLE */
+  .table-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 14px; overflow: hidden; }
+  .table-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .table-title { font-size: 13px; font-weight: 600; }
+  .table-controls { display: flex; gap: 8px; align-items: center; }
+  .tbl-search {
+    font-size: 12px; padding: 5px 10px; border-radius: 7px;
+    border: 1px solid var(--border2); background: var(--bg3); color: var(--text);
+    outline: none;
+  }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 500; color: var(--text2); border-bottom: 1px solid var(--border); background: var(--bg3); white-space: nowrap; cursor: pointer; user-select: none; }
+  th:hover { color: var(--text); }
+  td { padding: 9px 14px; border-bottom: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg3); }
+  .neg { color: var(--danger); font-weight: 600; }
+  .pos { color: var(--accent2); font-weight: 600; }
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+  .badge-g { background: rgba(61,214,140,.12); color: var(--accent2); }
+  .badge-r { background: rgba(247,91,91,.12); color: var(--danger); }
+  .badge-b { background: rgba(79,142,247,.12); color: var(--accent); }
+  .badge-w { background: rgba(247,184,75,.12); color: var(--warn); }
+  .badge-p { background: rgba(155,124,247,.12); color: var(--purple); }
+  /* PAGINATION */
+  .pagination { display: flex; align-items: center; gap: 6px; padding: 12px 18px; border-top: 1px solid var(--border); }
+  .pg-btn { background: none; border: 1px solid var(--border2); color: var(--text2); font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+  .pg-btn:hover, .pg-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pg-info { font-size: 12px; color: var(--text2); margin-left: auto; }
+  /* ALERT */
+  .alert { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 10px; margin-bottom: 14px; }
+  .alert.danger { background: rgba(247,91,91,.08); border: 1px solid rgba(247,91,91,.2); }
+  .alert.warn { background: rgba(247,184,75,.08); border: 1px solid rgba(247,184,75,.2); }
+  .alert.info { background: rgba(79,142,247,.08); border: 1px solid rgba(79,142,247,.2); }
+  .alert-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+  .alert-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .alert-body { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  /* BAR RANK */
+  .op-rank-item { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+  .op-rank-num { font-size: 11px; color: var(--text3); width: 18px; text-align: right; flex-shrink: 0; }
+  .op-rank-name { font-size: 12px; color: var(--text); width: 100px; flex-shrink: 0; }
+  .op-rank-bar-wrap { flex: 1; height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .op-rank-bar { height: 100%; border-radius: 3px; background: var(--accent); transition: width .6s ease; }
+  .op-rank-amt { font-size: 11px; color: var(--text2); width: 80px; text-align: right; flex-shrink: 0; }
+  /* INSIGHTS */
+  .insight-item { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--border); }
+  .insight-item:last-child { border-bottom: none; }
+  .insight-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .insight-txt { font-size: 12px; color: var(--text2); line-height: 1.65; flex: 1; }
+  .insight-txt strong { color: var(--text); font-weight: 600; }
+  /* DEPT TABS */
+  .dept-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .dept-tab {
+    font-size: 12px; padding: 6px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border2); background: none; color: var(--text2);
+    transition: all .15s;
+  }
+  .dept-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .dept-page { display: none; }
+  .dept-page.active { display: block; }
+  /* EXPORT CARDS */
+  .export-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .export-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; text-align: center; cursor: pointer; transition: all .15s;
+  }
+  .export-card:hover { border-color: var(--accent); background: var(--bg3); }
+  .export-card-icon { font-size: 32px; margin-bottom: 10px; }
+  .export-card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .export-card-sub { font-size: 11px; color: var(--text2); }
+  /* UPLOAD AREA */
+  .upload-area {
+    border: 2px dashed var(--border2); border-radius: 12px; padding: 40px;
+    text-align: center; cursor: pointer; transition: all .2s;
+  }
+  .upload-area:hover, .upload-area.dragover { border-color: var(--accent); background: rgba(79,142,247,.04); }
+  .upload-area.dragover { background: rgba(79,142,247,.08); }
+  .upload-icon { font-size: 40px; color: var(--text3); margin-bottom: 12px; }
+  .upload-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .upload-sub { font-size: 12px; color: var(--text2); }
+  /* TOAST */
+  #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--bg2); border: 1px solid var(--border2); border-radius: 10px;
+    padding: 12px 16px; font-size: 13px; color: var(--text);
+    box-shadow: 0 4px 20px rgba(0,0,0,.3); min-width: 260px;
+    display: flex; align-items: center; gap: 10px;
+    animation: slideIn .25s ease;
+  }
+  .toast.success { border-left: 3px solid var(--accent2); }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .toast.info { border-left: 3px solid var(--accent); }
+  @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  /* FULLSCREEN / PRINT */
+  @media print { .sidebar, .topbar, .filter-bar { display: none !important; } .main { margin: 0 !important; } }
+  @media (max-width: 900px) { .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; } }
+  @media (max-width: 650px) { .sidebar { display: none; } .main { margin-left: 0 !important; } .kpi-grid { grid-template-columns: 1fr 1fr; } }
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+</style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🏥</div>
+    <div class="logo-text" id="logo-text">
+      <div>DMIHER</div>
+      <div class="logo-sub">Pharmacy Analytics</div>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section" id="ns1">MAIN</div>
+    <div class="nav-item active" onclick="showPage('overview',this)">
+      <span class="nav-icon">📊</span><span>Overview</span>
+    </div>
+    <div class="nav-item" onclick="showPage('departments',this)">
+      <span class="nav-icon">🏬</span><span>Departments</span>
+    </div>
+    <div class="nav-item" onclick="showPage('operators',this)">
+      <span class="nav-icon">👥</span><span>Operators</span>
+    </div>
+    <div class="nav-section" id="ns2">ANALYTICS</div>
+    <div class="nav-item" onclick="showPage('refunds',this)">
+      <span class="nav-icon">⚠️</span><span>Refund Analytics</span>
+    </div>
+    <div class="nav-item" onclick="showPage('daily',this)">
+      <span class="nav-icon">📅</span><span>Daily Reports</span>
+    </div>
+    <div class="nav-item" onclick="showPage('transactions',this)">
+      <span class="nav-icon">🧾</span><span>Transactions</span>
+    </div>
+    <div class="nav-section" id="ns3">TOOLS</div>
+    <div class="nav-item" onclick="showPage('insights',this)">
+      <span class="nav-icon">💡</span><span>AI Insights</span>
+    </div>
+    <div class="nav-item" onclick="showPage('export',this)">
+      <span class="nav-icon">📤</span><span>Export Center</span>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <button class="theme-btn" onclick="toggleTheme()">
+      <span class="nav-icon" id="theme-icon">🌙</span>
+      <span id="theme-label">Light Mode</span>
+    </button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Toggle sidebar">☰</button>
+      <div class="page-title" id="page-title">Overview Dashboard</div>
+    </div>
+    <div style="flex:1; max-width:300px;">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="global-search" placeholder="Search operators, departments..." onkeyup="globalSearch(this.value)" />
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="tb-badge">May 1–8, 2026</span>
+      <span class="tb-badge warn">⚠ 31 Refunds</span>
+      <button class="export-btn" onclick="printDashboard()">🖨 Print</button>
+      <button class="export-btn primary" onclick="downloadHTML()">⬇ Download HTML</button>
+    </div>
+  </div>
+
+  <!-- PAGE CONTENT -->
+  <div class="page-content">
+
+    <!-- ========== OVERVIEW ========== -->
+    <div id="page-overview" class="page active">
+      <div class="filter-bar">
+        <span class="filter-label">Date:</span>
+        <button class="filter-btn active" onclick="setDateFilter('all',this)">All Days</button>
+        <button class="filter-btn" onclick="setDateFilter('2026-05-01',this)">May 1</button>
+        <button class="filter-btn" onclick="setDateFilter('2026-05-02',this)">May 2</button>
+        <button class="filter-btn" onclick="setDateFilter('2026-05-03',this)">May 3</button>
+        <button class="filter-btn" onclick="setDateFilter('2026-05-04',this)">May 4</button>
+        <button class="filter-btn" onclick="setDateFilter('2026-05-05',this)">May 5</button>
+        <button class="filter-btn" onclick="setDateFilter('2026-05-06',this)">May 6</button>
+        <button class="filter-btn" onclick="setDateFilter('2026-05-07',this)">May 7</button>
+        <button class="filter-btn" onclick="setDateFilter('2026-05-08',this)">May 8</button>
+        <div class="filter-divider"></div>
+        <span class="filter-label">Dept:</span>
+        <select class="filter-select" id="ov-dept-filter" onchange="applyOverviewFilters()">
+          <option value="all">All Departments</option>
+          <option value="CDS CASH">CDS CASH</option>
+          <option value="MJPJAY CASH">MJPJAY CASH</option>
+          <option value="CDS CREDIT">CDS CREDIT</option>
+          <option value="MJPJAY CREDIT">MJPJAY CREDIT</option>
+        </select>
+        <span class="filter-label">Pay Type:</span>
+        <select class="filter-select" id="ov-pay-filter" onchange="applyOverviewFilters()">
+          <option value="all">All Types</option>
+          <option value="CASH">CASH</option>
+          <option value="UPI(QR)">UPI(QR)</option>
+          <option value="CREDIT">CREDIT</option>
+        </select>
+      </div>
+
+      <div class="kpi-grid" id="overview-kpis"></div>
+
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-title">Daily Revenue Trend</div>
+          <div class="chart-sub">Net revenue per day (₹)</div>
+          <div style="position:relative;height:210px">
+            <canvas id="c-daily-trend" aria-label="Daily revenue trend chart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Payment Type Mix</div>
+          <div class="chart-sub">Distribution of payment methods</div>
+          <div class="chart-legend" id="pay-legend"></div>
+          <div style="position:relative;height:175px">
+            <canvas id="c-pay-mix" aria-label="Payment type donut chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-grid-3">
+        <div class="chart-card">
+          <div class="chart-title">Department Revenue Comparison</div>
+          <div class="chart-sub">Net revenue by department</div>
+          <div style="position:relative;height:200px">
+            <canvas id="c-dept-bar" aria-label="Department revenue bar chart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Refund Overview</div>
+          <div class="chart-sub">Sales vs Refunds by dept</div>
+          <div class="chart-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#4f8ef7"></div>Sales</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#f75b5b"></div>Refunds</div>
+          </div>
+          <div style="position:relative;height:165px">
+            <canvas id="c-refund-dept" aria-label="Refund vs sales chart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Stacked Daily Revenue</div>
+          <div class="chart-sub">By department per day</div>
+          <div style="position:relative;height:195px">
+            <canvas id="c-stacked-daily" aria-label="Stacked daily revenue"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== DEPARTMENTS ========== -->
+    <div id="page-departments" class="page">
+      <div class="dept-tabs">
+        <button class="dept-tab active" onclick="showDept('cds-cash', this)">CDS CASH</button>
+        <button class="dept-tab" onclick="showDept('mjp-cash', this)">MJPJAY CASH</button>
+        <button class="dept-tab" onclick="showDept('cds-credit', this)">CDS CREDIT</button>
+        <button class="dept-tab" onclick="showDept('mjp-credit', this)">MJPJAY CREDIT</button>
+      </div>
+      <div id="dept-cds-cash" class="dept-page active"></div>
+      <div id="dept-mjp-cash" class="dept-page"></div>
+      <div id="dept-cds-credit" class="dept-page"></div>
+      <div id="dept-mjp-credit" class="dept-page"></div>
+    </div>
+
+    <!-- ========== OPERATORS ========== -->
+    <div id="page-operators" class="page">
+      <div class="filter-bar">
+        <span class="filter-label">Sort by:</span>
+        <select class="filter-select" id="op-sort" onchange="renderOperatorTable()">
+          <option value="Revenue">Revenue ↓</option>
+          <option value="Txns">Transactions ↓</option>
+          <option value="AvgTxn">Avg Txn ↓</option>
+          <option value="Refunds">Refunds ↓</option>
+        </select>
+        <span class="filter-label">Dept:</span>
+        <select class="filter-select" id="op-dept" onchange="renderOperatorTable()">
+          <option value="all">All Departments</option>
+          <option value="CDS CASH">CDS CASH</option>
+          <option value="MJPJAY CASH">MJPJAY CASH</option>
+          <option value="CDS CREDIT">CDS CREDIT</option>
+          <option value="MJPJAY CREDIT">MJPJAY CREDIT</option>
+        </select>
+      </div>
+
+      <div class="chart-grid-2" style="margin-bottom:14px">
+        <div class="chart-card">
+          <div class="chart-title">Top 10 Operators — Revenue Ranking</div>
+          <div class="chart-sub">Visual bar leaderboard</div>
+          <div id="op-rank-bars" style="margin-top:8px"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Top Operators by Revenue</div>
+          <div class="chart-sub">Chart.js bar chart</div>
+          <div style="position:relative;height:230px">
+            <canvas id="c-op-chart" aria-label="Operator revenue bar chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Full Operator Performance Table</div>
+          <div class="table-controls">
+            <input class="tbl-search" placeholder="Search operator…" oninput="filterOpTable(this.value)" />
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table id="op-table">
+            <thead>
+              <tr>
+                <th onclick="sortOpTable('Rank')">Rank ▾</th>
+                <th onclick="sortOpTable('Operator')">Operator</th>
+                <th onclick="sortOpTable('Revenue')">Revenue ▾</th>
+                <th onclick="sortOpTable('Txns')">Txns</th>
+                <th onclick="sortOpTable('AvgTxn')">Avg Txn</th>
+                <th onclick="sortOpTable('Refunds')">Refunds</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="op-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="op-pg"></div>
+      </div>
+    </div>
+
+    <!-- ========== REFUNDS ========== -->
+    <div id="page-refunds" class="page">
+      <div class="alert danger">
+        <div class="alert-icon">🚨</div>
+        <div>
+          <div class="alert-title" style="color:var(--danger)">31 Refund Transactions Detected — ₹91,119.12 Total</div>
+          <div class="alert-body">Refunds identified across CDS CASH (7), MJPJAY CASH (12), and CDS CREDIT (12). MJPJAY CASH shows the highest refund rate at 19.2% of gross sales. Operators OKESHS and NILESH are flagged for immediate review.</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="refund-kpis"></div>
+
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-title">Refund Amount by Department</div>
+          <div class="chart-sub">₹ refunded per department</div>
+          <div style="position:relative;height:200px">
+            <canvas id="c-refund-by-dept" aria-label="Refund by department"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Daily Refund Trend</div>
+          <div class="chart-sub">Refund amounts per day</div>
+          <div style="position:relative;height:200px">
+            <canvas id="c-refund-trend" aria-label="Daily refund trend"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">All Refund Transactions</div>
+          <div class="table-controls">
+            <input class="tbl-search" placeholder="Search…" oninput="filterRefundTable(this.value)" />
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th><th>Department</th><th>Operator</th><th>Pay Type</th><th>Amount</th><th>Cashier Amt</th><th>Slot No</th><th>Risk</th>
+              </tr>
+            </thead>
+            <tbody id="refund-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="chart-card" style="margin-top:14px">
+        <div class="chart-title">Operator Refund Analysis</div>
+        <div class="chart-sub">Operators with refund activity — risk assessment</div>
+        <div id="refund-op-analysis" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- ========== DAILY ========== -->
+    <div id="page-daily" class="page">
+      <div class="filter-bar">
+        <span class="filter-label">View:</span>
+        <button class="filter-btn active" onclick="setDailyView('all', this)">All 8 Days</button>
+        <button class="filter-btn" onclick="setDailyView('weekday', this)">Weekdays</button>
+        <button class="filter-btn" onclick="setDailyView('weekend', this)">Weekend</button>
+      </div>
+
+      <div class="chart-card wide" style="margin-bottom:14px">
+        <div class="chart-title">Day-wise Stacked Revenue (₹)</div>
+        <div class="chart-sub">All 4 departments stacked per day</div>
+        <div class="chart-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#4f8ef7"></div>CDS Credit</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#3dd68c"></div>CDS Cash</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f7b84b"></div>MJPJAY Cash</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#9b7cf7"></div>MJPJAY Credit</div>
+        </div>
+        <div style="position:relative;height:280px">
+          <canvas id="c-daily-stacked" aria-label="Stacked daily revenue chart"></canvas>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Daily Summary Table</div>
+          <div class="table-controls">
+            <button class="export-btn" onclick="exportDailyCSV()">📥 CSV</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table id="daily-table">
+            <thead>
+              <tr>
+                <th>Date</th><th>Day</th><th>Transactions</th><th>CDS CASH</th><th>MJPJAY CASH</th><th>CDS CREDIT</th><th>MJPJAY CREDIT</th><th>Gross Revenue</th><th>Refunds</th><th>Net Revenue</th>
+              </tr>
+            </thead>
+            <tbody id="daily-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== TRANSACTIONS ========== -->
+    <div id="page-transactions" class="page">
+      <div class="filter-bar">
+        <span class="filter-label">Date:</span>
+        <select class="filter-select" id="txn-date" onchange="renderTxnTable()">
+          <option value="all">All Dates</option>
+          <option value="2026-05-01">May 1</option>
+          <option value="2026-05-02">May 2</option>
+          <option value="2026-05-03">May 3</option>
+          <option value="2026-05-04">May 4</option>
+          <option value="2026-05-05">May 5</option>
+          <option value="2026-05-06">May 6</option>
+          <option value="2026-05-07">May 7</option>
+          <option value="2026-05-08">May 8</option>
+        </select>
+        <span class="filter-label">Dept:</span>
+        <select class="filter-select" id="txn-dept" onchange="renderTxnTable()">
+          <option value="all">All Depts</option>
+          <option value="CDS CASH">CDS CASH</option>
+          <option value="MJPJAY CASH">MJPJAY CASH</option>
+          <option value="CDS CREDIT">CDS CREDIT</option>
+          <option value="MJPJAY CREDIT">MJPJAY CREDIT</option>
+        </select>
+        <span class="filter-label">Type:</span>
+        <select class="filter-select" id="txn-type" onchange="renderTxnTable()">
+          <option value="all">All Types</option>
+          <option value="CASH">CASH</option>
+          <option value="UPI(QR)">UPI(QR)</option>
+          <option value="CREDIT">CREDIT</option>
+          <option value="REFUND">Refunds Only</option>
+        </select>
+        <span class="filter-label">Operator:</span>
+        <select class="filter-select" id="txn-op" onchange="renderTxnTable()">
+          <option value="all">All Operators</option>
+        </select>
+        <div class="filter-divider"></div>
+        <input class="filter-input" placeholder="Search…" oninput="txnSearch=this.value; renderTxnTable()" />
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Transaction Explorer</div>
+          <div class="table-controls" id="txn-count-label" style="font-size:12px;color:var(--text2)"></div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="txnSort='DateStr';txnDir*=-1;renderTxnTable()">#</th>
+                <th onclick="txnSort='DateStr';txnDir*=-1;renderTxnTable()">Date ▾</th>
+                <th onclick="txnSort='Department';txnDir*=-1;renderTxnTable()">Department</th>
+                <th onclick="txnSort='PAY TYPE';txnDir*=-1;renderTxnTable()">Pay Type</th>
+                <th onclick="txnSort='Operator';txnDir*=-1;renderTxnTable()">Operator</th>
+                <th onclick="txnSort='Receipt Amt';txnDir*=-1;renderTxnTable()">Receipt Amt ▾</th>
+                <th onclick="txnSort='Cashier Amt';txnDir*=-1;renderTxnTable()">Cashier Amt</th>
+                <th>Slot No</th>
+                <th>Type</th>
+              </tr>
+            </thead>
+            <tbody id="txn-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="txn-pg"></div>
+      </div>
+    </div>
+
+    <!-- ========== INSIGHTS ========== -->
+    <div id="page-insights" class="page">
+      <div class="chart-card" style="margin-bottom:14px">
+        <div class="chart-title">🤖 AI-Generated Analytics Insights</div>
+        <div class="chart-sub">Automated analysis of May 1–8, 2026 data</div>
+        <div style="margin-top:12px" id="insights-list"></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-title">Revenue Forecast (Next 3 Days)</div>
+          <div class="chart-sub">Based on 8-day trend analysis</div>
+          <div style="position:relative;height:220px">
+            <canvas id="c-forecast" aria-label="Revenue forecast chart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Risk Heatmap — Refund Operators</div>
+          <div class="chart-sub">Operators flagged for refund activity</div>
+          <div id="risk-table" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== EXPORT ========== -->
+    <div id="page-export" class="page">
+      <div class="alert info" style="margin-bottom:18px">
+        <div class="alert-icon">📊</div>
+        <div>
+          <div class="alert-title">Export Center</div>
+          <div class="alert-body">Download reports in multiple formats. All exports use live data from the current session.</div>
+        </div>
+      </div>
+      <div class="export-grid">
+        <div class="export-card" onclick="exportCSV()">
+          <div class="export-card-icon">📊</div>
+          <div class="export-card-title">CSV Export</div>
+          <div class="export-card-sub">All 294 transactions</div>
+        </div>
+        <div class="export-card" onclick="downloadHTML()">
+          <div class="export-card-icon">🌐</div>
+          <div class="export-card-title">HTML Dashboard</div>
+          <div class="export-card-sub">Standalone offline file</div>
+        </div>
+        <div class="export-card" onclick="exportDailyCSV()">
+          <div class="export-card-icon">📅</div>
+          <div class="export-card-title">Daily Summary</div>
+          <div class="export-card-sub">CSV with daily totals</div>
+        </div>
+        <div class="export-card" onclick="exportRefundCSV()">
+          <div class="export-card-icon">⚠️</div>
+          <div class="export-card-title">Refund Report</div>
+          <div class="export-card-sub">CSV with all refunds</div>
+        </div>
+        <div class="export-card" onclick="exportOperatorCSV()">
+          <div class="export-card-icon">👥</div>
+          <div class="export-card-title">Operator Report</div>
+          <div class="export-card-sub">Performance summary</div>
+        </div>
+        <div class="export-card" onclick="printDashboard()">
+          <div class="export-card-icon">🖨️</div>
+          <div class="export-card-title">Print View</div>
+          <div class="export-card-sub">Browser print dialog</div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">📥 Upload New Excel File</div>
+        <div class="chart-sub" style="margin-bottom:14px">Add new daily data to extend the analysis period</div>
+        <div class="upload-area" id="upload-area"
+          ondragover="event.preventDefault();this.classList.add('dragover')"
+          ondragleave="this.classList.remove('dragover')"
+          ondrop="handleFileDrop(event)"
+          onclick="document.getElementById('file-input').click()">
+          <div class="upload-icon">📂</div>
+          <div class="upload-title">Drag & Drop Excel File Here</div>
+          <div class="upload-sub">Supports .xlsx, .xls — click to browse</div>
+        </div>
+        <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none" onchange="handleFileUpload(this)" />
+      </div>
+    </div>
+
+  </div><!-- /page-content -->
+</div><!-- /main -->
+
+<script>
+// =========================================================
+// DATA
+// =========================================================
+const ALL_TXN = [{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"ANANDL","Receipt Amt":2859.61,"Cashier Amt":2860,"IsRefund":false,"Slot No":"20260501/9/ANANDL/1708"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"ANANDL","Receipt Amt":2123.68,"Cashier Amt":2123,"IsRefund":false,"Slot No":"20260504/9/ANANDL/1718"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"ANANDL","Receipt Amt":3986.75,"Cashier Amt":3987,"IsRefund":false,"Slot No":"20260504/9/ANANDL/1718"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"ANANDL","Receipt Amt":112.48,"Cashier Amt":112,"IsRefund":false,"Slot No":"20260504/9/ANANDL/1719"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"ANANDL","Receipt Amt":61.43,"Cashier Amt":61,"IsRefund":false,"Slot No":"20260504/9/ANANDL/1719"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"ANANDL","Receipt Amt":56.44,"Cashier Amt":56,"IsRefund":false,"Slot No":"20260505/9/ANANDL/1721"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"ANANDL","Receipt Amt":100.54,"Cashier Amt":101,"IsRefund":false,"Slot No":"20260506/9/ANANDL/1725"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"ANANDL","Receipt Amt":112.88,"Cashier Amt":112,"IsRefund":false,"Slot No":"20260506/9/ANANDL/1725"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"ANANDL","Receipt Amt":1854.6,"Cashier Amt":1855,"IsRefund":false,"Slot No":"20260506/9/ANANDL/1725"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"ARATIR","Receipt Amt":1091.7,"Cashier Amt":1091,"IsRefund":false,"Slot No":"20260501/9/ARATIR/1709"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"ARATIR","Receipt Amt":783.75,"Cashier Amt":784,"IsRefund":false,"Slot No":"20260501/9/ARATIR/1709"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"ARATIR","Receipt Amt":1734.52,"Cashier Amt":1735,"IsRefund":false,"Slot No":"20260502/9/ARATIR/1713"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"ARATIR","Receipt Amt":570.21,"Cashier Amt":570,"IsRefund":false,"Slot No":"20260502/9/ARATIR/1714"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"ARATIR","Receipt Amt":1462.82,"Cashier Amt":1463,"IsRefund":false,"Slot No":"20260504/9/ARATIR/1718"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"ARATIR","Receipt Amt":1024.6,"Cashier Amt":1024,"IsRefund":false,"Slot No":"20260504/9/ARATIR/1718"},{"DateStr":"2026-05-03","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"ARPITAP","Receipt Amt":58.25,"Cashier Amt":58,"IsRefund":false,"Slot No":"20260503/9/ARPITAP/1716"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"GEETA","Receipt Amt":963.13,"Cashier Amt":963,"IsRefund":false,"Slot No":"20260505/9/GEETA/1723"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"GEETA","Receipt Amt":6256.21,"Cashier Amt":6256,"IsRefund":false,"Slot No":"20260505/9/GEETA/1723"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"GEETA","Receipt Amt":48.45,"Cashier Amt":48,"IsRefund":false,"Slot No":"20260506/9/GEETA/1723"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"HIMANIG","Receipt Amt":292.7,"Cashier Amt":292,"IsRefund":false,"Slot No":"20260502/9/HIMANIG/1713"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"HIMANIG","Receipt Amt":3543.58,"Cashier Amt":3545,"IsRefund":false,"Slot No":"20260502/9/HIMANIG/1713"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"HIMANSHUP","Receipt Amt":285.02,"Cashier Amt":284,"IsRefund":false,"Slot No":"20260506/9/HIMANSHUP/1725"},{"DateStr":"2026-05-03","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"JAYSHREE","Receipt Amt":11505.15,"Cashier Amt":11506,"IsRefund":false,"Slot No":"20260503/9/JAYSHREE/1715"},{"DateStr":"2026-05-03","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"JAYSHREE","Receipt Amt":11550.84,"Cashier Amt":11551,"IsRefund":false,"Slot No":"20260503/9/JAYSHREE/1715"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"JAYSHREE","Receipt Amt":1128.64,"Cashier Amt":1128,"IsRefund":false,"Slot No":"20260504/9/JAYSHREE/1718"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"JAYSHREE","Receipt Amt":259.46,"Cashier Amt":259,"IsRefund":false,"Slot No":"20260504/9/JAYSHREE/1718"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"JAYSHREE","Receipt Amt":124.33,"Cashier Amt":124,"IsRefund":false,"Slot No":"20260504/9/JAYSHREE/1719"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"JAYSHREE","Receipt Amt":2892.66,"Cashier Amt":2892,"IsRefund":false,"Slot No":"20260504/9/JAYSHREE/1719"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"JAYSHREE","Receipt Amt":37.38,"Cashier Amt":37,"IsRefund":false,"Slot No":"20260505/9/JAYSHREE/1721"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"JAYSHREE","Receipt Amt":5453.15,"Cashier Amt":5454,"IsRefund":false,"Slot No":"20260506/9/JAYSHREE/1723"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"JAYSHREE","Receipt Amt":2059.99,"Cashier Amt":2060,"IsRefund":false,"Slot No":"20260506/9/JAYSHREE/1723"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"JAYSHREE","Receipt Amt":1269.02,"Cashier Amt":1269,"IsRefund":false,"Slot No":"20260507/9/JAYSHREE/1728"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"JAYSHREE","Receipt Amt":776.13,"Cashier Amt":776,"IsRefund":false,"Slot No":"20260507/9/JAYSHREE/1728"},{"DateStr":"2026-05-08","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"JAYSHREE","Receipt Amt":4506.6,"Cashier Amt":4507,"IsRefund":false,"Slot No":"20260508/9/JAYSHREE/1728"},{"DateStr":"2026-05-08","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"JAYSHREE","Receipt Amt":6496.99,"Cashier Amt":6496,"IsRefund":false,"Slot No":"20260508/9/JAYSHREE/1728"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"NILESH","Receipt Amt":407.11,"Cashier Amt":407,"IsRefund":false,"Slot No":"20260504/9/NILESH/1720"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"NILESH","Receipt Amt":682.8,"Cashier Amt":682,"IsRefund":false,"Slot No":"20260504/9/NILESH/1720"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"NILESH","Receipt Amt":7822.23,"Cashier Amt":7822,"IsRefund":false,"Slot No":"20260505/9/NILESH/1720"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"NILESH","Receipt Amt":1102.3,"Cashier Amt":1102,"IsRefund":false,"Slot No":"20260505/9/NILESH/1720"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"NILESH","Receipt Amt":720.44,"Cashier Amt":720,"IsRefund":false,"Slot No":"20260507/9/NILESH/1727"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"NILESH","Receipt Amt":137.91,"Cashier Amt":137,"IsRefund":false,"Slot No":"20260507/9/NILESH/1727"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"PRATIKSHAG","Receipt Amt":415.44,"Cashier Amt":415,"IsRefund":false,"Slot No":"20260501/9/PRATIKSHAG/1708"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"PRATIKSHAG","Receipt Amt":625.6,"Cashier Amt":626,"IsRefund":false,"Slot No":"20260502/9/PRATIKSHAG/1710"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"RUTUJA","Receipt Amt":8425.23,"Cashier Amt":8424,"IsRefund":false,"Slot No":"20260501/9/RUTUJA/1710"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"RUTUJA","Receipt Amt":1626.4,"Cashier Amt":1626,"IsRefund":false,"Slot No":"20260501/9/RUTUJA/1710"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"RUTUJA","Receipt Amt":56.44,"Cashier Amt":56,"IsRefund":false,"Slot No":"20260502/9/RUTUJA/1710"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"SHADIKP","Receipt Amt":-638.19,"Cashier Amt":-639,"IsRefund":true,"Slot No":"20260502/9/SHADIKP/1711"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"SHADIKP","Receipt Amt":-1092.35,"Cashier Amt":-1093,"IsRefund":true,"Slot No":"20260504/9/SHADIKP/1718"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"SHADIKP","Receipt Amt":-1975.43,"Cashier Amt":-1975,"IsRefund":true,"Slot No":"20260505/9/SHADIKP/1722"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"SHADIKP","Receipt Amt":-2273.31,"Cashier Amt":-2273,"IsRefund":true,"Slot No":"20260506/9/SHADIKP/1724"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"SHADIKP","Receipt Amt":-697.16,"Cashier Amt":-697,"IsRefund":true,"Slot No":"20260507/9/SHADIKP/1726"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"SHADIKP","Receipt Amt":-669.15,"Cashier Amt":-669,"IsRefund":true,"Slot No":"20260507/9/SHADIKP/1727"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"SHADIKP","Receipt Amt":-541.12,"Cashier Amt":-542,"IsRefund":true,"Slot No":"20260507/9/SHADIKP/1727"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"SHITALK","Receipt Amt":56.44,"Cashier Amt":56,"IsRefund":false,"Slot No":"20260502/9/SHITALK/1711"},{"DateStr":"2026-05-03","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"SHITALK","Receipt Amt":4478.37,"Cashier Amt":4479,"IsRefund":false,"Slot No":"20260503/9/SHITALK/1716"},{"DateStr":"2026-05-03","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"SHITALK","Receipt Amt":9810.08,"Cashier Amt":9810,"IsRefund":false,"Slot No":"20260503/9/SHITALK/1716"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"SHITALK","Receipt Amt":602.0,"Cashier Amt":602,"IsRefund":false,"Slot No":"20260504/9/SHITALK/1718"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"SHITALK","Receipt Amt":1131.66,"Cashier Amt":1132,"IsRefund":false,"Slot No":"20260505/9/SHITALK/1721"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"SHUBHANGIT","Receipt Amt":1184.21,"Cashier Amt":1184,"IsRefund":false,"Slot No":"20260504/9/SHUBHANGIT/1719"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"SHUBHANGIT","Receipt Amt":32.04,"Cashier Amt":32,"IsRefund":false,"Slot No":"20260504/9/SHUBHANGIT/1719"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"SHUBHANGIT","Receipt Amt":46.74,"Cashier Amt":47,"IsRefund":false,"Slot No":"20260505/9/SHUBHANGIT/1720"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"SHUBHANGIT","Receipt Amt":466.32,"Cashier Amt":466,"IsRefund":false,"Slot No":"20260507/9/SHUBHANGIT/1727"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"SHUBHANGIT","Receipt Amt":169.48,"Cashier Amt":169,"IsRefund":false,"Slot No":"20260507/9/SHUBHANGIT/1727"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":656.56,"Cashier Amt":657,"IsRefund":false,"Slot No":"20260501/9/TRUPTIK/1709"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":324.96,"Cashier Amt":325,"IsRefund":false,"Slot No":"20260501/9/TRUPTIK/1709"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":334.9,"Cashier Amt":335,"IsRefund":false,"Slot No":"20260501/9/TRUPTIK/1709"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":1199.8,"Cashier Amt":1199,"IsRefund":false,"Slot No":"20260501/9/TRUPTIK/1709"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":274.14,"Cashier Amt":274,"IsRefund":false,"Slot No":"20260501/9/TRUPTIK/1709"},{"DateStr":"2026-05-01","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":419.0,"Cashier Amt":419,"IsRefund":false,"Slot No":"20260501/9/TRUPTIK/1709"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":602.0,"Cashier Amt":602,"IsRefund":false,"Slot No":"20260502/9/TRUPTIK/1711"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":75.6,"Cashier Amt":76,"IsRefund":false,"Slot No":"20260502/9/TRUPTIK/1711"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":116.1,"Cashier Amt":116,"IsRefund":false,"Slot No":"20260502/9/TRUPTIK/1712"},{"DateStr":"2026-05-03","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":313.32,"Cashier Amt":313,"IsRefund":false,"Slot No":"20260503/9/TRUPTIK/1717"},{"DateStr":"2026-05-03","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":1138.77,"Cashier Amt":1139,"IsRefund":false,"Slot No":"20260503/9/TRUPTIK/1717"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":460.53,"Cashier Amt":461,"IsRefund":false,"Slot No":"20260504/9/TRUPTIK/1717"},{"DateStr":"2026-05-04","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":1266.2,"Cashier Amt":1266,"IsRefund":false,"Slot No":"20260504/9/TRUPTIK/1717"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":36441.52,"Cashier Amt":36441,"IsRefund":false,"Slot No":"20260505/9/TRUPTIK/1722"},{"DateStr":"2026-05-05","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":1344.68,"Cashier Amt":1344,"IsRefund":false,"Slot No":"20260505/9/TRUPTIK/1722"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":3805.57,"Cashier Amt":3805,"IsRefund":false,"Slot No":"20260506/9/TRUPTIK/1723"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":757.8,"Cashier Amt":758,"IsRefund":false,"Slot No":"20260506/9/TRUPTIK/1724"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":13726.76,"Cashier Amt":13727,"IsRefund":false,"Slot No":"20260506/9/TRUPTIK/1724"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":6204.91,"Cashier Amt":6206,"IsRefund":false,"Slot No":"20260506/9/TRUPTIK/1724"},{"DateStr":"2026-05-06","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":5688.23,"Cashier Amt":5688,"IsRefund":false,"Slot No":"20260506/9/TRUPTIK/1725"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"TRUPTIK","Receipt Amt":56.44,"Cashier Amt":56,"IsRefund":false,"Slot No":"20260507/9/TRUPTIK/1726"},{"DateStr":"2026-05-07","Department":"CDS CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":2276.6,"Cashier Amt":2277,"IsRefund":false,"Slot No":"20260507/9/TRUPTIK/1726"},{"DateStr":"2026-05-02","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"VAISHNAVIB","Receipt Amt":14.69,"Cashier Amt":15,"IsRefund":false,"Slot No":"20260502/9/VAISHNAVIB/1714"},{"DateStr":"2026-05-03","Department":"CDS CASH","PAY TYPE":"UPI(QR)","Operator":"VAISHNAVIB","Receipt Amt":95.96,"Cashier Amt":96,"IsRefund":false,"Slot No":"20260503/9/VAISHNAVIB/1715"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"AMISHA","Receipt Amt":1465.97,"Cashier Amt":1466,"IsRefund":false,"Slot No":"20260501/27/AMISHA/1315"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"AMISHA","Receipt Amt":4336.95,"Cashier Amt":4336,"IsRefund":false,"Slot No":"20260501/27/AMISHA/1315"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"AMISHA","Receipt Amt":5889.85,"Cashier Amt":5891,"IsRefund":false,"Slot No":"20260501/27/AMISHA/1316"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"AMISHA","Receipt Amt":8731.57,"Cashier Amt":8732,"IsRefund":false,"Slot No":"20260501/27/AMISHA/1316"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"AMISHA","Receipt Amt":11521.84,"Cashier Amt":11521,"IsRefund":false,"Slot No":"20260502/27/AMISHA/1316"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"AMISHA","Receipt Amt":1322.42,"Cashier Amt":1324,"IsRefund":false,"Slot No":"20260502/27/AMISHA/1316"},{"DateStr":"2026-05-03","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"AMISHA","Receipt Amt":3024.47,"Cashier Amt":3025,"IsRefund":false,"Slot No":"20260503/27/AMISHA/1317"},{"DateStr":"2026-05-03","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"AMISHA","Receipt Amt":1208.8,"Cashier Amt":1208,"IsRefund":false,"Slot No":"20260503/27/AMISHA/1317"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"AMISHA","Receipt Amt":169.48,"Cashier Amt":169,"IsRefund":false,"Slot No":"20260504/27/AMISHA/1319"},{"DateStr":"2026-05-05","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"AMISHA","Receipt Amt":6664.91,"Cashier Amt":6665,"IsRefund":false,"Slot No":"20260505/27/AMISHA/1319"},{"DateStr":"2026-05-05","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"AMISHA","Receipt Amt":4280.29,"Cashier Amt":4279,"IsRefund":false,"Slot No":"20260505/27/AMISHA/1319"},{"DateStr":"2026-05-06","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"AMISHA","Receipt Amt":9068.53,"Cashier Amt":9068,"IsRefund":false,"Slot No":"20260506/27/AMISHA/1320"},{"DateStr":"2026-05-06","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"AMISHA","Receipt Amt":3830.6,"Cashier Amt":3831,"IsRefund":false,"Slot No":"20260506/27/AMISHA/1320"},{"DateStr":"2026-05-07","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"AMISHA","Receipt Amt":773.99,"Cashier Amt":774,"IsRefund":false,"Slot No":"20260507/27/AMISHA/1321"},{"DateStr":"2026-05-07","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"AMISHA","Receipt Amt":3295.72,"Cashier Amt":3295,"IsRefund":false,"Slot No":"20260507/27/AMISHA/1321"},{"DateStr":"2026-05-08","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"AMISHA","Receipt Amt":9653.86,"Cashier Amt":9654,"IsRefund":false,"Slot No":"20260508/27/AMISHA/1321"},{"DateStr":"2026-05-08","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"AMISHA","Receipt Amt":622.03,"Cashier Amt":622,"IsRefund":false,"Slot No":"20260508/27/AMISHA/1321"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"DHIRAJH","Receipt Amt":3130.1,"Cashier Amt":3130,"IsRefund":false,"Slot No":"20260502/27/DHIRAJH/1316"},{"DateStr":"2026-05-05","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"EKTAW","Receipt Amt":5620.88,"Cashier Amt":5622,"IsRefund":false,"Slot No":"20260505/27/EKTAW/1320"},{"DateStr":"2026-05-05","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"EKTAW","Receipt Amt":4383.31,"Cashier Amt":4383,"IsRefund":false,"Slot No":"20260505/27/EKTAW/1320"},{"DateStr":"2026-05-06","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"EKTAW","Receipt Amt":11795.46,"Cashier Amt":11795,"IsRefund":false,"Slot No":"20260506/27/EKTAW/1320"},{"DateStr":"2026-05-06","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"EKTAW","Receipt Amt":1353.69,"Cashier Amt":1353,"IsRefund":false,"Slot No":"20260506/27/EKTAW/1320"},{"DateStr":"2026-05-06","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"EKTAW","Receipt Amt":9502.64,"Cashier Amt":9503,"IsRefund":false,"Slot No":"20260506/27/EKTAW/1320"},{"DateStr":"2026-05-06","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"EKTAW","Receipt Amt":7732.64,"Cashier Amt":7733,"IsRefund":false,"Slot No":"20260506/27/EKTAW/1320"},{"DateStr":"2026-05-07","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"EKTAW","Receipt Amt":4432.5,"Cashier Amt":4433,"IsRefund":false,"Slot No":"20260507/27/EKTAW/1320"},{"DateStr":"2026-05-07","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"EKTAW","Receipt Amt":1157.11,"Cashier Amt":1157,"IsRefund":false,"Slot No":"20260507/27/EKTAW/1320"},{"DateStr":"2026-05-06","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"GEETA","Receipt Amt":-493.21,"Cashier Amt":-493,"IsRefund":true,"Slot No":"20260506/27/GEETA/1320"},{"DateStr":"2026-05-07","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"NAYANK","Receipt Amt":4130.33,"Cashier Amt":4129,"IsRefund":false,"Slot No":"20260507/27/NAYANK/1321"},{"DateStr":"2026-05-07","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"NAYANK","Receipt Amt":4650.9,"Cashier Amt":4652,"IsRefund":false,"Slot No":"20260507/27/NAYANK/1321"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"NILESH","Receipt Amt":-685.77,"Cashier Amt":-686,"IsRefund":true,"Slot No":"20260502/27/NILESH/1317"},{"DateStr":"2026-05-03","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"NILESH","Receipt Amt":-74.66,"Cashier Amt":-75,"IsRefund":true,"Slot No":"20260503/27/NILESH/1317"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"NILESH","Receipt Amt":-3887.19,"Cashier Amt":-3887,"IsRefund":true,"Slot No":"20260504/27/NILESH/1319"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"OKESHS","Receipt Amt":-9126.97,"Cashier Amt":-9126,"IsRefund":true,"Slot No":"20260502/27/OKESHS/1316"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"OKESHS","Receipt Amt":-12698.32,"Cashier Amt":-12697,"IsRefund":true,"Slot No":"20260504/27/OKESHS/1318"},{"DateStr":"2026-05-05","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"OKESHS","Receipt Amt":-3687.55,"Cashier Amt":-3687,"IsRefund":true,"Slot No":"20260505/27/OKESHS/1319"},{"DateStr":"2026-05-05","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"OKESHS","Receipt Amt":-250.6,"Cashier Amt":-251,"IsRefund":true,"Slot No":"20260505/27/OKESHS/1319"},{"DateStr":"2026-05-06","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"OKESHS","Receipt Amt":-2353.46,"Cashier Amt":-2354,"IsRefund":true,"Slot No":"20260506/27/OKESHS/1320"},{"DateStr":"2026-05-07","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"OKESHS","Receipt Amt":-147.55,"Cashier Amt":-148,"IsRefund":true,"Slot No":"20260507/27/OKESHS/1321"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"PRANJALIS","Receipt Amt":4945.78,"Cashier Amt":4947,"IsRefund":false,"Slot No":"20260501/27/PRANJALIS/1315"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"PRANJALIS","Receipt Amt":437.04,"Cashier Amt":437,"IsRefund":false,"Slot No":"20260501/27/PRANJALIS/1315"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"PRANJALIS","Receipt Amt":10850.75,"Cashier Amt":10851,"IsRefund":false,"Slot No":"20260502/27/PRANJALIS/1317"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"PRANJALIS","Receipt Amt":1113.12,"Cashier Amt":1113,"IsRefund":false,"Slot No":"20260502/27/PRANJALIS/1317"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"PRANJALIS","Receipt Amt":6317.11,"Cashier Amt":6317,"IsRefund":false,"Slot No":"20260504/27/PRANJALIS/1318"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"PRANJALIS","Receipt Amt":5105.55,"Cashier Amt":5105,"IsRefund":false,"Slot No":"20260504/27/PRANJALIS/1318"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"RUCHITAL","Receipt Amt":753.96,"Cashier Amt":754,"IsRefund":false,"Slot No":"20260502/27/RUCHITAL/1316"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"RUCHITAL","Receipt Amt":2136.35,"Cashier Amt":2136,"IsRefund":false,"Slot No":"20260502/27/RUCHITAL/1317"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"RUCHITAL","Receipt Amt":2984.74,"Cashier Amt":2985,"IsRefund":false,"Slot No":"20260502/27/RUCHITAL/1317"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"RUCHITAL","Receipt Amt":363.5,"Cashier Amt":364,"IsRefund":false,"Slot No":"20260504/27/RUCHITAL/1318"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"RUCHITAL","Receipt Amt":10373.69,"Cashier Amt":10373,"IsRefund":false,"Slot No":"20260504/27/RUCHITAL/1319"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"RUCHITAL","Receipt Amt":7306.73,"Cashier Amt":7307,"IsRefund":false,"Slot No":"20260504/27/RUCHITAL/1319"},{"DateStr":"2026-05-05","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"RUCHITAL","Receipt Amt":2278.85,"Cashier Amt":2278,"IsRefund":false,"Slot No":"20260505/27/RUCHITAL/1319"},{"DateStr":"2026-05-05","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"RUCHITAL","Receipt Amt":4663.77,"Cashier Amt":4664,"IsRefund":false,"Slot No":"20260505/27/RUCHITAL/1319"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"RUTUJA","Receipt Amt":12636.26,"Cashier Amt":12637,"IsRefund":false,"Slot No":"20260501/27/RUTUJA/1314"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"RUTUJA","Receipt Amt":254.37,"Cashier Amt":254,"IsRefund":false,"Slot No":"20260501/27/RUTUJA/1314"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"RUTUJA","Receipt Amt":880.07,"Cashier Amt":880,"IsRefund":false,"Slot No":"20260501/27/RUTUJA/1315"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"RUTUJA","Receipt Amt":1700.44,"Cashier Amt":1701,"IsRefund":false,"Slot No":"20260502/27/RUTUJA/1316"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"RUTUJA","Receipt Amt":3029.23,"Cashier Amt":3029,"IsRefund":false,"Slot No":"20260502/27/RUTUJA/1316"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"SHAIKHIRFAN","Receipt Amt":9511.93,"Cashier Amt":9512,"IsRefund":false,"Slot No":"20260504/27/SHAIKHIRFAN/1319"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"SHAIKHIRFAN","Receipt Amt":1153.84,"Cashier Amt":1153,"IsRefund":false,"Slot No":"20260504/27/SHAIKHIRFAN/1319"},{"DateStr":"2026-05-05","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"SHAIKHIRFAN","Receipt Amt":10590.47,"Cashier Amt":10590,"IsRefund":false,"Slot No":"20260505/27/SHAIKHIRFAN/1319"},{"DateStr":"2026-05-05","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"SHAIKHIRFAN","Receipt Amt":534.39,"Cashier Amt":534,"IsRefund":false,"Slot No":"20260505/27/SHAIKHIRFAN/1319"},{"DateStr":"2026-05-06","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"SHAIKHIRFAN","Receipt Amt":2512.55,"Cashier Amt":2513,"IsRefund":false,"Slot No":"20260506/27/SHAIKHIRFAN/1320"},{"DateStr":"2026-05-06","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"SHAIKHIRFAN","Receipt Amt":4343.92,"Cashier Amt":4343,"IsRefund":false,"Slot No":"20260506/27/SHAIKHIRFAN/1320"},{"DateStr":"2026-05-07","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"SHAIKHIRFAN","Receipt Amt":17336.87,"Cashier Amt":17336,"IsRefund":false,"Slot No":"20260507/27/SHAIKHIRFAN/1321"},{"DateStr":"2026-05-07","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"SHAIKHIRFAN","Receipt Amt":3055.78,"Cashier Amt":3056,"IsRefund":false,"Slot No":"20260507/27/SHAIKHIRFAN/1321"},{"DateStr":"2026-05-08","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"SHAIKHIRFAN","Receipt Amt":854.42,"Cashier Amt":854,"IsRefund":false,"Slot No":"20260508/27/SHAIKHIRFAN/1321"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":-1463.76,"Cashier Amt":-1464,"IsRefund":true,"Slot No":"20260501/27/TRUPTIK/1315"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"TRUPTIK","Receipt Amt":-12353.53,"Cashier Amt":-12353,"IsRefund":true,"Slot No":"20260501/27/TRUPTIK/1315"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"VAISHNAVIRM","Receipt Amt":5810.68,"Cashier Amt":5811,"IsRefund":false,"Slot No":"20260501/27/VAISHNAVIRM/1315"},{"DateStr":"2026-05-01","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"VAISHNAVIRM","Receipt Amt":5666.24,"Cashier Amt":5666,"IsRefund":false,"Slot No":"20260501/27/VAISHNAVIRM/1315"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"VAISHNAVIRM","Receipt Amt":12911.38,"Cashier Amt":12912,"IsRefund":false,"Slot No":"20260502/27/VAISHNAVIRM/1316"},{"DateStr":"2026-05-02","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"VAISHNAVIRM","Receipt Amt":2897.4,"Cashier Amt":2897,"IsRefund":false,"Slot No":"20260502/27/VAISHNAVIRM/1316"},{"DateStr":"2026-05-03","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"VAISHNAVIRM","Receipt Amt":518.91,"Cashier Amt":519,"IsRefund":false,"Slot No":"20260503/27/VAISHNAVIRM/1317"},{"DateStr":"2026-05-03","Department":"MJPJAY CASH","PAY TYPE":"CASH","Operator":"VAISHNAVIRM","Receipt Amt":2343.53,"Cashier Amt":2344,"IsRefund":false,"Slot No":"20260503/27/VAISHNAVIRM/1317"},{"DateStr":"2026-05-04","Department":"MJPJAY CASH","PAY TYPE":"UPI(QR)","Operator":"VAISHNAVIRM","Receipt Amt":1086.44,"Cashier Amt":1086,"IsRefund":false,"Slot No":"20260504/27/VAISHNAVIRM/1318"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ANANDL","Receipt Amt":1228.65,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/ANANDL/1708"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ANANDL","Receipt Amt":0.0,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/ANANDL/1708"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ANANDL","Receipt Amt":-3031.02,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260502/9/ANANDL/1713"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ANANDL","Receipt Amt":-604.18,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260505/9/ANANDL/1721"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ANANDL","Receipt Amt":19574.65,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/ANANDL/1725"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ANANDL","Receipt Amt":16837.61,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/ANANDL/1725"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ANANDL","Receipt Amt":4398.71,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/ANANDL/1726"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARATIR","Receipt Amt":14465.47,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/ARATIR/1709"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARATIR","Receipt Amt":88.5,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/ARATIR/1713"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARATIR","Receipt Amt":19662.59,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/ARATIR/1714"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARATIR","Receipt Amt":17681.53,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/ARATIR/1718"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARATIR","Receipt Amt":56445.11,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/ARATIR/1722"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARPITAP","Receipt Amt":9125.88,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/ARPITAP/1708"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARPITAP","Receipt Amt":20511.28,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/ARPITAP/1716"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARPITAP","Receipt Amt":4000.37,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/ARPITAP/1716"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARPITAP","Receipt Amt":2717.77,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/ARPITAP/1717"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARPITAP","Receipt Amt":16488.86,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/ARPITAP/1721"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARPITAP","Receipt Amt":4876.77,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/ARPITAP/1725"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARPITAP","Receipt Amt":9614.17,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/ARPITAP/1728"},{"DateStr":"2026-05-08","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"ARPITAP","Receipt Amt":12312.43,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260508/9/ARPITAP/1728"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"AYUSHC","Receipt Amt":434.52,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/AYUSHC/1708"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"AYUSHC","Receipt Amt":3782.74,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/AYUSHC/1716"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"AYUSHC","Receipt Amt":14165.53,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/AYUSHC/1717"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"AYUSHC","Receipt Amt":3704.57,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/AYUSHC/1721"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"AYUSHC","Receipt Amt":1742.28,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/AYUSHC/1728"},{"DateStr":"2026-05-08","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"AYUSHC","Receipt Amt":778.25,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260508/9/AYUSHC/1728"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"GEETA","Receipt Amt":-1090.29,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260505/9/GEETA/1723"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANIG","Receipt Amt":9541.23,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/HIMANIG/1709"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANIG","Receipt Amt":25366.2,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/HIMANIG/1713"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANIG","Receipt Amt":3504.98,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/HIMANIG/1715"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANIG","Receipt Amt":10204.91,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/HIMANIG/1716"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANIG","Receipt Amt":17609.55,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/HIMANIG/1719"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANIG","Receipt Amt":12986.11,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/HIMANIG/1725"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANIG","Receipt Amt":12251.31,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/HIMANIG/1725"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANSHUP","Receipt Amt":29485.64,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/HIMANSHUP/1708"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANSHUP","Receipt Amt":35868.41,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/HIMANSHUP/1725"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANSHUP","Receipt Amt":53741.85,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/HIMANSHUP/1726"},{"DateStr":"2026-05-08","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"HIMANSHUP","Receipt Amt":5942.1,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260508/9/HIMANSHUP/1728"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"JAYSHREE","Receipt Amt":-5859.88,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260502/9/JAYSHREE/1711"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"JAYSHREE","Receipt Amt":-533.6,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260503/9/JAYSHREE/1715"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"JAYSHREE","Receipt Amt":26116.7,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/JAYSHREE/1719"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"JAYSHREE","Receipt Amt":-591.61,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260505/9/JAYSHREE/1721"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"JAYSHREE","Receipt Amt":-629.14,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260506/9/JAYSHREE/1723"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"JAYSHREE","Receipt Amt":13079.56,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/JAYSHREE/1728"},{"DateStr":"2026-05-08","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"JAYSHREE","Receipt Amt":74704.85,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260508/9/JAYSHREE/1728"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"KOMALM","Receipt Amt":124740.14,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/KOMALM/1718"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"KOMALM","Receipt Amt":358417.99,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/KOMALM/1722"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"KOMALM","Receipt Amt":48717.31,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/KOMALM/1724"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"KOMALM","Receipt Amt":339630.96,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/KOMALM/1726"},{"DateStr":"2026-05-08","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"KOMALM","Receipt Amt":285714.0,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260508/9/KOMALM/1729"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"MAYURIB","Receipt Amt":41032.04,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/MAYURIB/1709"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"MAYURIB","Receipt Amt":3073.7,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/MAYURIB/1714"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"MAYURIB","Receipt Amt":735.84,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/MAYURIB/1714"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"MAYURIB","Receipt Amt":146.8,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/MAYURIB/1715"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"MAYURIB","Receipt Amt":10893.3,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/MAYURIB/1719"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"MAYURIB","Receipt Amt":159.84,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/MAYURIB/1719"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"MAYURIB","Receipt Amt":14803.66,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/MAYURIB/1722"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"MAYURIB","Receipt Amt":27064.99,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/MAYURIB/1724"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"MAYURIB","Receipt Amt":39198.12,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/MAYURIB/1727"},{"DateStr":"2026-05-08","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"MAYURIB","Receipt Amt":3344.93,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260508/9/MAYURIB/1729"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"NILESH","Receipt Amt":9414.41,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/NILESH/1714"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"NILESH","Receipt Amt":7554.87,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/NILESH/1714"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"NILESH","Receipt Amt":-19546.04,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260507/9/NILESH/1727"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIF","Receipt Amt":7647.42,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/PRANJALIF/1709"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIF","Receipt Amt":26206.45,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/PRANJALIF/1710"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIF","Receipt Amt":186.2,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/PRANJALIF/1713"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIF","Receipt Amt":16412.42,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/PRANJALIF/1715"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIF","Receipt Amt":15468.92,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/PRANJALIF/1719"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIF","Receipt Amt":9589.52,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/PRANJALIF/1721"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIF","Receipt Amt":13386.37,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/PRANJALIF/1723"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIF","Receipt Amt":3761.93,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/PRANJALIF/1723"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIF","Receipt Amt":27852.42,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/PRANJALIF/1727"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRATIKSHAG","Receipt Amt":12085.96,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/PRATIKSHAG/1708"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRATIKSHAG","Receipt Amt":9422.16,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/PRATIKSHAG/1709"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"PRATIKSHAG","Receipt Amt":14538.4,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/PRATIKSHAG/1710"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"RUTUJA","Receipt Amt":4451.69,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/RUTUJA/1710"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"RUTUJA","Receipt Amt":1544.33,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/RUTUJA/1710"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SANGHARSHB","Receipt Amt":19425.51,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/SANGHARSHB/1709"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SANGHARSHB","Receipt Amt":8812.37,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/SANGHARSHB/1715"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SANGHARSHB","Receipt Amt":52154.65,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/SANGHARSHB/1717"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SANGHARSHB","Receipt Amt":7733.2,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/SANGHARSHB/1719"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SANGHARSHB","Receipt Amt":37786.26,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/SANGHARSHB/1723"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SANGHARSHB","Receipt Amt":5860.67,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/SANGHARSHB/1723"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SANGHARSHB","Receipt Amt":38598.78,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/SANGHARSHB/1725"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SANGHARSHB","Receipt Amt":9430.86,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/SANGHARSHB/1725"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHADIKP","Receipt Amt":-1317.92,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260505/9/SHADIKP/1722"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHITALK","Receipt Amt":9194.28,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/SHITALK/1711"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHITALK","Receipt Amt":6400.22,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/SHITALK/1716"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHITALK","Receipt Amt":78621.68,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/SHITALK/1718"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHITALK","Receipt Amt":31415.25,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/SHITALK/1721"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHUBHANGIT","Receipt Amt":16682.18,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/SHUBHANGIT/1708"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHUBHANGIT","Receipt Amt":30983.69,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/SHUBHANGIT/1711"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHUBHANGIT","Receipt Amt":10675.49,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/SHUBHANGIT/1717"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHUBHANGIT","Receipt Amt":7583.18,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/SHUBHANGIT/1719"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHUBHANGIT","Receipt Amt":19067.2,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/SHUBHANGIT/1720"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHUBHANGIT","Receipt Amt":51350.38,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/SHUBHANGIT/1727"},{"DateStr":"2026-05-08","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SHUBHANGIT","Receipt Amt":2546.45,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260508/9/SHUBHANGIT/1728"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SWEJALT","Receipt Amt":12280.3,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/SWEJALT/1713"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"SWEJALT","Receipt Amt":26761.74,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/SWEJALT/1721"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"TRUPTIK","Receipt Amt":-12.69,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260501/9/TRUPTIK/1709"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"TRUPTIK","Receipt Amt":969.0,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/TRUPTIK/1709"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"TRUPTIK","Receipt Amt":6487.02,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/TRUPTIK/1711"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"TRUPTIK","Receipt Amt":5493.54,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/TRUPTIK/1717"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"TRUPTIK","Receipt Amt":21191.5,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/TRUPTIK/1717"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"TRUPTIK","Receipt Amt":11437.49,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/TRUPTIK/1717"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"TRUPTIK","Receipt Amt":-849.73,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260506/9/TRUPTIK/1724"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"TRUPTIK","Receipt Amt":8322.69,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/TRUPTIK/1725"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"TRUPTIK","Receipt Amt":-1944.74,"Cashier Amt":0,"IsRefund":true,"Slot No":"20260507/9/TRUPTIK/1726"},{"DateStr":"2026-05-01","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"VAISHNAVIB","Receipt Amt":140.46,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/9/VAISHNAVIB/1710"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"VAISHNAVIB","Receipt Amt":3161.48,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/VAISHNAVIB/1710"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"VAISHNAVIB","Receipt Amt":10455.24,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/VAISHNAVIB/1714"},{"DateStr":"2026-05-02","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"VAISHNAVIB","Receipt Amt":656.12,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/9/VAISHNAVIB/1714"},{"DateStr":"2026-05-03","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"VAISHNAVIB","Receipt Amt":8135.91,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/9/VAISHNAVIB/1715"},{"DateStr":"2026-05-04","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"VAISHNAVIB","Receipt Amt":10315.03,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/9/VAISHNAVIB/1719"},{"DateStr":"2026-05-05","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"VAISHNAVIB","Receipt Amt":14658.23,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/9/VAISHNAVIB/1722"},{"DateStr":"2026-05-06","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"VAISHNAVIB","Receipt Amt":25586.45,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/9/VAISHNAVIB/1724"},{"DateStr":"2026-05-07","Department":"CDS CREDIT","PAY TYPE":"CREDIT","Operator":"VAISHNAVIB","Receipt Amt":40936.83,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/9/VAISHNAVIB/1726"},{"DateStr":"2026-05-01","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"AMISHA","Receipt Amt":291.07,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/27/AMISHA/1316"},{"DateStr":"2026-05-03","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"AMISHA","Receipt Amt":442.2,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/27/AMISHA/1317"},{"DateStr":"2026-05-08","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"AMISHA","Receipt Amt":332.02,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260508/27/AMISHA/1321"},{"DateStr":"2026-05-05","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"EKTAW","Receipt Amt":675.12,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/27/EKTAW/1320"},{"DateStr":"2026-05-06","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"EKTAW","Receipt Amt":183.8,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/27/EKTAW/1320"},{"DateStr":"2026-05-06","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"EKTAW","Receipt Amt":332.02,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/27/EKTAW/1320"},{"DateStr":"2026-05-01","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIS","Receipt Amt":150.0,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260501/27/PRANJALIS/1315"},{"DateStr":"2026-05-03","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIS","Receipt Amt":380.5,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260503/27/PRANJALIS/1317"},{"DateStr":"2026-05-04","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"PRANJALIS","Receipt Amt":363.57,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260504/27/PRANJALIS/1318"},{"DateStr":"2026-05-02","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"RUCHITAL","Receipt Amt":435.22,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/27/RUCHITAL/1317"},{"DateStr":"2026-05-05","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"RUCHITAL","Receipt Amt":1984.91,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260505/27/RUCHITAL/1319"},{"DateStr":"2026-05-06","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"SHAIKHIRFAN","Receipt Amt":902.5,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260506/27/SHAIKHIRFAN/1320"},{"DateStr":"2026-05-07","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"SHAIKHIRFAN","Receipt Amt":125.32,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260507/27/SHAIKHIRFAN/1321"},{"DateStr":"2026-05-08","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"SHAIKHIRFAN","Receipt Amt":105.0,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260508/27/SHAIKHIRFAN/1321"},{"DateStr":"2026-05-02","Department":"MJPJAY CREDIT","PAY TYPE":"CREDIT","Operator":"VAISHNAVIRM","Receipt Amt":31.33,"Cashier Amt":0,"IsRefund":false,"Slot No":"20260502/27/VAISHNAVIRM/1316"}];
+
+// =========================================================
+// HELPERS
+// =========================================================
+const DATES = ['2026-05-01','2026-05-02','2026-05-03','2026-05-04','2026-05-05','2026-05-06','2026-05-07','2026-05-08'];
+const DATE_LABELS = ['May 1','May 2','May 3','May 4','May 5','May 6','May 7','May 8'];
+const DAY_NAMES = ['Thu','Fri','Sat','Sun','Mon','Tue','Wed','Thu'];
+const DEPTS = ['CDS CASH','MJPJAY CASH','CDS CREDIT','MJPJAY CREDIT'];
+const DEPT_COLORS = { 'CDS CASH':'#3dd68c','MJPJAY CASH':'#f7b84b','CDS CREDIT':'#4f8ef7','MJPJAY CREDIT':'#9b7cf7' };
+
+const fmt = (n, d=0) => '₹' + Math.abs(n).toLocaleString('en-IN', {maximumFractionDigits:d, minimumFractionDigits:d});
+const fmtL = (n) => { if(Math.abs(n)>=100000) return '₹'+(n/100000).toFixed(2)+'L'; if(Math.abs(n)>=1000) return '₹'+(n/1000).toFixed(1)+'K'; return '₹'+n.toFixed(0); }
+const fmtShort = (n) => { if(Math.abs(n)>=100000) return (n/100000).toFixed(1)+'L'; if(Math.abs(n)>=1000) return (n/1000).toFixed(1)+'K'; return n.toFixed(0); }
+
+let activeDate = 'all';
+let filteredData = ALL_TXN;
+
+function filterData(dateF, deptF='all', payF='all') {
+  return ALL_TXN.filter(t => {
+    if(dateF && dateF !== 'all' && t.DateStr !== dateF) return false;
+    if(deptF && deptF !== 'all' && t.Department !== deptF) return false;
+    if(payF && payF !== 'all') {
+      if(payF === 'UPI') return t['PAY TYPE'] === 'UPI(QR)';
+      if(payF !== 'all' && t['PAY TYPE'] !== payF) return false;
+    }
+    return true;
+  });
+}
+
+function getStats(data) {
+  const sales = data.filter(t=>t['Receipt Amt']>0);
+  const refunds = data.filter(t=>t['Receipt Amt']<0);
+  const gross = sales.reduce((s,t)=>s+t['Receipt Amt'],0);
+  const refAmt = refunds.reduce((s,t)=>s+Math.abs(t['Receipt Amt']),0);
+  const upi = sales.filter(t=>t['PAY TYPE']==='UPI(QR)').reduce((s,t)=>s+t['Receipt Amt'],0);
+  const cash = sales.filter(t=>t['PAY TYPE']==='CASH').reduce((s,t)=>s+t['Receipt Amt'],0);
+  const credit = sales.filter(t=>t['PAY TYPE']==='CREDIT').reduce((s,t)=>s+t['Receipt Amt'],0);
+  return { gross, net:gross-refAmt, refAmt, refCount:refunds.length, txns:data.length, upi, cash, credit, avgTxn:data.length?gross/data.length:0 };
+}
+
+function toast(msg, type='info') {
+  const tc = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = (type==='success'?'✅ ':type==='error'?'❌ ':'ℹ️ ') + msg;
+  tc.appendChild(t);
+  setTimeout(()=>t.remove(), 3200);
+}
+
+// =========================================================
+// NAVIGATION
+// =========================================================
+const PAGE_TITLES = {
+  overview: 'Overview Dashboard', departments: 'Department Analytics',
+  operators: 'Operator Performance', refunds: 'Refund Analytics',
+  daily: 'Daily Reports', transactions: 'Transaction Explorer',
+  insights: 'AI Insights', export: 'Export Center'
+};
+
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+  else { document.querySelectorAll('.nav-item').forEach(n=>{ if(n.textContent.trim().toLowerCase().includes(id.toLowerCase())) n.classList.add('active'); }); }
+  document.getElementById('page-title').textContent = PAGE_TITLES[id] || id;
+}
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  const lt = document.getElementById('logo-text');
+  const tl = document.getElementById('theme-label');
+  const ns = document.querySelectorAll('.nav-section');
+  sb.classList.toggle('collapsed');
+  [lt,tl,...ns].forEach(el=>el.style.display=sb.classList.contains('collapsed')?'none':'');
+}
+
+function toggleTheme() {
+  const body = document.body;
+  const isDark = !body.dataset.theme;
+  body.dataset.theme = isDark ? 'light' : '';
+  document.getElementById('theme-icon').textContent = isDark ? '🌙' : '☀️';
+  document.getElementById('theme-label').textContent = isDark ? 'Dark Mode' : 'Light Mode';
+}
+
+// =========================================================
+// DATE FILTER
+// =========================================================
+function setDateFilter(d, btn) {
+  activeDate = d;
+  document.querySelectorAll('.filter-bar .filter-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  applyOverviewFilters();
+}
+
+function applyOverviewFilters() {
+  const dept = document.getElementById('ov-dept-filter').value;
+  const pay = document.getElementById('ov-pay-filter').value;
+  filteredData = filterData(activeDate, dept, pay);
+  renderOverviewKPIs();
+  updateOverviewCharts();
+}
+
+// =========================================================
+// OVERVIEW KPIs
+// =========================================================
+function renderOverviewKPIs() {
+  const s = getStats(filteredData);
+  const el = document.getElementById('overview-kpis');
+  el.innerHTML = `
+    <div class="kpi-card"><div class="kpi-label"><span class="kpi-icon">💰</span>Total Revenue</div><div class="kpi-val">${fmtL(s.net)}</div><div class="kpi-sub neu">Net after refunds</div></div>
+    <div class="kpi-card"><div class="kpi-label"><span class="kpi-icon">💵</span>Cash</div><div class="kpi-val">${fmtL(s.cash)}</div><div class="kpi-sub neu">${s.gross?((s.cash/s.gross)*100).toFixed(1)+'%':'-'} of gross</div></div>
+    <div class="kpi-card"><div class="kpi-label"><span class="kpi-icon">📱</span>UPI</div><div class="kpi-val">${fmtL(s.upi)}</div><div class="kpi-sub neu">${s.gross?((s.upi/s.gross)*100).toFixed(1)+'%':'-'} of gross</div></div>
+    <div class="kpi-card"><div class="kpi-label"><span class="kpi-icon">💳</span>Credit</div><div class="kpi-val">${fmtL(s.credit)}</div><div class="kpi-sub up">${s.gross?((s.credit/s.gross)*100).toFixed(1)+'%':'-'} of gross</div></div>
+    <div class="kpi-card"><div class="kpi-label"><span class="kpi-icon">⚠️</span>Refunds</div><div class="kpi-val" style="color:var(--danger)">${fmtL(s.refAmt)}</div><div class="kpi-sub dn">${s.refCount} entries</div></div>
+    <div class="kpi-card"><div class="kpi-label"><span class="kpi-icon">📊</span>Gross Sales</div><div class="kpi-val">${fmtL(s.gross)}</div><div class="kpi-sub neu">Before refunds</div></div>
+    <div class="kpi-card"><div class="kpi-label"><span class="kpi-icon">🧾</span>Transactions</div><div class="kpi-val">${s.txns}</div><div class="kpi-sub neu">All records</div></div>
+    <div class="kpi-card"><div class="kpi-label"><span class="kpi-icon">📈</span>Avg Txn</div><div class="kpi-val">${fmtL(s.avgTxn)}</div><div class="kpi-sub neu">Per entry</div></div>`;
+}
+
+// =========================================================
+// CHARTS
+// =========================================================
+const charts = {};
+function mkChart(id, type, data, options={}) {
+  if(charts[id]) { charts[id].destroy(); }
+  const ctx = document.getElementById(id);
+  if(!ctx) return;
+  charts[id] = new Chart(ctx, { type, data, options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    ...options
+  }});
+  return charts[id];
+}
+
+const gridOpts = { color: 'rgba(128,128,128,0.08)' };
+const tickStyle = { color: '#8a8fa8', font: { size: 11 } };
+const baseScales = {
+  x: { grid: { display: false }, ticks: tickStyle },
+  y: { grid: gridOpts, ticks: tickStyle }
+};
+
+function updateOverviewCharts() {
+  const byDate = {};
+  DATES.forEach(d=>byDate[d]=0);
+  filteredData.forEach(t=>{ if(byDate[t.DateStr]!==undefined) byDate[t.DateStr]+=(t['Receipt Amt']>0?t['Receipt Amt']:0); });
+  const dailyVals = DATES.map(d=>byDate[d]||0);
+
+  mkChart('c-daily-trend','line',{
+    labels: DATE_LABELS,
+    datasets:[{ data:dailyVals, borderColor:'#4f8ef7', backgroundColor:'rgba(79,142,247,0.08)', tension:.4, fill:true, pointBackgroundColor:'#4f8ef7', pointRadius:4 }]
+  },{ scales:{ x:{ grid:{display:false}, ticks:tickStyle }, y:{ grid:gridOpts, ticks:{ ...tickStyle, callback:v=>fmtShort(v) } } } });
+
+  const payTotals = {};
+  filteredData.filter(t=>t['Receipt Amt']>0).forEach(t=>{ const p=t['PAY TYPE']; payTotals[p]=(payTotals[p]||0)+t['Receipt Amt']; });
+  const payLabels = Object.keys(payTotals);
+  const payVals = payLabels.map(p=>payTotals[p]);
+  const payColors = {'CASH':'#f7b84b','UPI(QR)':'#3dd6c8','CREDIT':'#4f8ef7'};
+  const total = payVals.reduce((s,v)=>s+v,0);
+  const legEl = document.getElementById('pay-legend');
+  legEl.innerHTML = payLabels.map((p,i)=>`<div class="legend-item"><div class="legend-dot" style="background:${payColors[p]||'#888'}"></div>${p} ${total?((payVals[i]/total)*100).toFixed(1)+'%':''}</div>`).join('');
+  mkChart('c-pay-mix','doughnut',{ labels:payLabels, datasets:[{ data:payVals, backgroundColor:payLabels.map(p=>payColors[p]||'#888'), borderWidth:1, borderColor:'transparent' }] },{ cutout:'62%' });
+
+  const deptTotals = {};
+  DEPTS.forEach(d=>deptTotals[d]=0);
+  filteredData.filter(t=>t['Receipt Amt']>0).forEach(t=>deptTotals[t.Department]=(deptTotals[t.Department]||0)+t['Receipt Amt']);
+  mkChart('c-dept-bar','bar',{
+    labels:DEPTS.map(d=>d.replace(' ','<br>')),
+    datasets:[{ data:DEPTS.map(d=>deptTotals[d]||0), backgroundColor:DEPTS.map(d=>DEPT_COLORS[d]), borderRadius:5 }]
+  },{ scales:{ x:{grid:{display:false},ticks:tickStyle}, y:{grid:gridOpts,ticks:{...tickStyle,callback:v=>fmtShort(v)}} } });
+
+  const deptSales={}, deptRef={};
+  DEPTS.forEach(d=>{deptSales[d]=0;deptRef[d]=0;});
+  filteredData.forEach(t=>{
+    if(t['Receipt Amt']>0) deptSales[t.Department]=(deptSales[t.Department]||0)+t['Receipt Amt'];
+    if(t['Receipt Amt']<0) deptRef[t.Department]=(deptRef[t.Department]||0)+Math.abs(t['Receipt Amt']);
+  });
+  mkChart('c-refund-dept','bar',{
+    labels:DEPTS,
+    datasets:[
+      { label:'Sales', data:DEPTS.map(d=>deptSales[d]||0), backgroundColor:'rgba(79,142,247,0.7)', borderRadius:3 },
+      { label:'Refunds', data:DEPTS.map(d=>deptRef[d]||0), backgroundColor:'rgba(247,91,91,0.8)', borderRadius:3 }
+    ]
+  },{ scales:{ x:{grid:{display:false},ticks:{...tickStyle,maxRotation:30}}, y:{grid:gridOpts,ticks:{...tickStyle,callback:v=>fmtShort(v)}} } });
+
+  // Stacked daily
+  const stackData = {};
+  DEPTS.forEach(d=>{ stackData[d]={}; DATES.forEach(date=>stackData[d][date]=0); });
+  filteredData.filter(t=>t['Receipt Amt']>0).forEach(t=>{ if(stackData[t.Department]&&stackData[t.Department][t.DateStr]!==undefined) stackData[t.Department][t.DateStr]+=t['Receipt Amt']; });
+  mkChart('c-stacked-daily','bar',{
+    labels:DATE_LABELS,
+    datasets:DEPTS.map(d=>({ label:d, data:DATES.map(date=>stackData[d][date]||0), backgroundColor:DEPT_COLORS[d]+'cc', borderRadius:2 }))
+  },{ scales:{ x:{stacked:true,grid:{display:false},ticks:tickStyle}, y:{stacked:true,grid:gridOpts,ticks:{...tickStyle,callback:v=>fmtShort(v)}} } });
+}
+
+// =========================================================
+// DEPARTMENT PAGE
+// =========================================================
+function buildDeptPage(deptId, deptName) {
+  const data = ALL_TXN.filter(t=>t.Department===deptName);
+  const s = getStats(data);
+  const container = document.getElementById('dept-'+deptId);
+
+  const byDate = {};
+  DATES.forEach(d=>byDate[d]=0);
+  data.filter(t=>t['Receipt Amt']>0).forEach(t=>byDate[t.DateStr]=(byDate[t.DateStr]||0)+t['Receipt Amt']);
+
+  const opData = {};
+  data.forEach(t=>{
+    if(!opData[t.Operator]) opData[t.Operator]={revenue:0,refunds:0,txns:0};
+    if(t['Receipt Amt']>0) opData[t.Operator].revenue+=t['Receipt Amt'];
+    if(t['Receipt Amt']<0) opData[t.Operator].refunds+=Math.abs(t['Receipt Amt']);
+    opData[t.Operator].txns++;
+  });
+  const opRows = Object.entries(opData).sort((a,b)=>b[1].revenue-a[1].revenue).slice(0,8)
+    .map(([op,s],i)=>`<tr><td>${i+1}</td><td>${op}</td><td class="pos">${fmt(s.revenue,2)}</td><td>${s.txns}</td><td>${s.refunds>0?`<span class="neg">-${fmt(s.refunds,2)}</span>`:'<span class="pos">₹0</span>'}</td></tr>`).join('');
+
+  const refRate = s.gross ? ((s.refAmt/s.gross)*100).toFixed(1) : '0.0';
+
+  container.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Gross Sales</div><div class="kpi-val">${fmtL(s.gross)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Refunds</div><div class="kpi-val" style="color:var(--danger)">-${fmtL(s.refAmt)}</div><div class="kpi-sub dn">${s.refCount} entries</div></div>
+      <div class="kpi-card"><div class="kpi-label">Net Revenue</div><div class="kpi-val">${fmtL(s.net)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Transactions</div><div class="kpi-val">${s.txns}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Refund Rate</div><div class="kpi-val" style="color:${parseFloat(refRate)>10?'var(--danger)':parseFloat(refRate)>5?'var(--warn)':'var(--accent2)'}">${refRate}%</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg Txn</div><div class="kpi-val">${fmtL(s.avgTxn)}</div></div>
+    </div>
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">Daily Revenue — ${deptName}</div>
+        <div class="chart-sub">Net revenue per day</div>
+        <div style="position:relative;height:180px"><canvas id="c-dept-daily-${deptId}"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Operator Performance</div>
+        <div class="chart-sub">Top operators by revenue</div>
+        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Operator</th><th>Revenue</th><th>Txns</th><th>Refunds</th></tr></thead><tbody>${opRows}</tbody></table></div>
+      </div>
+    </div>`;
+
+  setTimeout(()=>mkChart('c-dept-daily-'+deptId,'bar',{
+    labels:DATE_LABELS,
+    datasets:[{ data:DATES.map(d=>byDate[d]||0), backgroundColor:DEPT_COLORS[deptName]+'cc', borderRadius:4 }]
+  },{ scales:{ x:{grid:{display:false},ticks:tickStyle}, y:{grid:gridOpts,ticks:{...tickStyle,callback:v=>fmtShort(v)}} } }), 50);
+}
+
+function showDept(id, btn) {
+  document.querySelectorAll('.dept-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.dept-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('dept-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+
+// =========================================================
+// OPERATORS
+// =========================================================
+let opPageData = [];
+let opCurrentPage = 1;
+const OP_PER_PAGE = 15;
+let opSortKey = 'Revenue', opSortDir = -1;
+let opFilterText = '';
+
+function computeOperators(deptF='all') {
+  const data = deptF==='all' ? ALL_TXN : ALL_TXN.filter(t=>t.Department===deptF);
+  const map = {};
+  data.forEach(t=>{
+    if(!map[t.Operator]) map[t.Operator]={Operator:t.Operator,Revenue:0,Refunds:0,Txns:0};
+    if(t['Receipt Amt']>0) map[t.Operator].Revenue+=t['Receipt Amt'];
+    if(t['Receipt Amt']<0) map[t.Operator].Refunds+=Math.abs(t['Receipt Amt']);
+    map[t.Operator].Txns++;
+  });
+  return Object.values(map).map(o=>({...o,AvgTxn:o.Txns?o.Revenue/o.Txns:0})).sort((a,b)=>b.Revenue-a.Revenue);
+}
+
+function renderOperatorTable() {
+  const sortKey = document.getElementById('op-sort').value;
+  const deptF = document.getElementById('op-dept').value;
+  const ops = computeOperators(deptF).sort((a,b)=>(b[sortKey]||0)-(a[sortKey]||0));
+  const maxRev = ops[0]?.Revenue || 1;
+
+  // Rank bars
+  const barEl = document.getElementById('op-rank-bars');
+  barEl.innerHTML = ops.slice(0,10).map((op,i)=>`
+    <div class="op-rank-item">
+      <span class="op-rank-num">${i+1}</span>
+      <span class="op-rank-name">${op.Operator}</span>
+      <div class="op-rank-bar-wrap"><div class="op-rank-bar" style="width:${(op.Revenue/maxRev*100).toFixed(1)}%"></div></div>
+      <span class="op-rank-amt">${fmtL(op.Revenue)}</span>
+    </div>`).join('');
+
+  // Chart
+  mkChart('c-op-chart','bar',{
+    labels: ops.slice(0,10).map(o=>o.Operator),
+    datasets:[{ data:ops.slice(0,10).map(o=>o.Revenue), backgroundColor:'#4f8ef7cc', borderRadius:4 }]
+  },{ indexAxis:'y', scales:{ x:{grid:gridOpts,ticks:{...tickStyle,callback:v=>fmtShort(v)}}, y:{grid:{display:false},ticks:tickStyle} } });
+
+  // Table
+  opPageData = ops;
+  opCurrentPage = 1;
+  renderOpPage();
+}
+
+function renderOpPage() {
+  let data = opPageData;
+  if(opFilterText) data = data.filter(o=>o.Operator.toLowerCase().includes(opFilterText.toLowerCase()));
+  const start = (opCurrentPage-1)*OP_PER_PAGE, end = start+OP_PER_PAGE;
+  const page = data.slice(start,end);
+  const tbody = document.getElementById('op-tbody');
+  tbody.innerHTML = page.map((op,i)=>{
+    const rank = start+i+1;
+    const risk = op.Refunds>15000?'<span class="badge badge-r">High Risk</span>':op.Refunds>5000?'<span class="badge badge-w">Medium</span>':'<span class="badge badge-g">Clean</span>';
+    return `<tr><td>${rank}</td><td><strong>${op.Operator}</strong></td><td class="pos">${fmt(op.Revenue,2)}</td><td>${op.Txns}</td><td>${fmtL(op.AvgTxn)}</td><td>${op.Refunds>0?`<span class="neg">-${fmt(op.Refunds,2)}</span>`:'<span class="pos">₹0</span>'}</td><td>${risk}</td></tr>`;
+  }).join('');
+
+  const totalPages = Math.ceil(data.length/OP_PER_PAGE);
+  const pgEl = document.getElementById('op-pg');
+  pgEl.innerHTML = Array.from({length:totalPages},(_,i)=>`<button class="pg-btn ${i+1===opCurrentPage?'active':''}" onclick="opCurrentPage=${i+1};renderOpPage()">${i+1}</button>`).join('') +
+    `<span class="pg-info">Showing ${start+1}–${Math.min(end,data.length)} of ${data.length}</span>`;
+}
+
+function sortOpTable(key) { opSortKey=key; opSortDir*=-1; renderOperatorTable(); }
+function filterOpTable(v) { opFilterText=v; opCurrentPage=1; renderOpPage(); }
+
+// =========================================================
+// REFUNDS
+// =========================================================
+function renderRefunds() {
+  const refunds = ALL_TXN.filter(t=>t['Receipt Amt']<0);
+  const totalRef = refunds.reduce((s,t)=>s+Math.abs(t['Receipt Amt']),0);
+  const grossAll = ALL_TXN.filter(t=>t['Receipt Amt']>0).reduce((s,t)=>s+t['Receipt Amt'],0);
+
+  document.getElementById('refund-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Total Refund Amt</div><div class="kpi-val" style="color:var(--danger)">-${fmtL(totalRef)}</div><div class="kpi-sub dn">${refunds.length} entries</div></div>
+    <div class="kpi-card"><div class="kpi-label">Refund Rate</div><div class="kpi-val" style="color:var(--danger)">${((totalRef/grossAll)*100).toFixed(2)}%</div><div class="kpi-sub dn">Of gross sales</div></div>
+    <div class="kpi-card"><div class="kpi-label">Highest Refund</div><div class="kpi-val">₹19,546</div><div class="kpi-sub dn">NILESH — May 7</div></div>
+    <div class="kpi-card"><div class="kpi-label">Avg Refund Size</div><div class="kpi-val">${fmtL(totalRef/refunds.length)}</div><div class="kpi-sub dn">Per entry</div></div>`;
+
+  const byDept = {};
+  DEPTS.forEach(d=>byDept[d]=0);
+  refunds.forEach(t=>byDept[t.Department]=(byDept[t.Department]||0)+Math.abs(t['Receipt Amt']));
+  mkChart('c-refund-by-dept','bar',{
+    labels:DEPTS, datasets:[{ data:DEPTS.map(d=>byDept[d]||0), backgroundColor:['#f09595','#e24b4a','#a32d2d','#f7c1c1'], borderRadius:4 }]
+  },{ scales:{ x:{grid:{display:false},ticks:tickStyle}, y:{grid:gridOpts,ticks:{...tickStyle,callback:v=>fmtShort(v)}} } });
+
+  const byDate = {};
+  DATES.forEach(d=>byDate[d]=0);
+  refunds.forEach(t=>byDate[t.DateStr]=(byDate[t.DateStr]||0)+Math.abs(t['Receipt Amt']));
+  mkChart('c-refund-trend','line',{
+    labels:DATE_LABELS, datasets:[{ data:DATES.map(d=>byDate[d]||0), borderColor:'#f75b5b', backgroundColor:'rgba(247,91,91,0.1)', tension:.4, fill:true, pointBackgroundColor:'#f75b5b', pointRadius:4 }]
+  },{ scales:{ x:{grid:{display:false},ticks:tickStyle}, y:{grid:gridOpts,ticks:{...tickStyle,callback:v=>fmtShort(v)}} } });
+
+  document.getElementById('refund-tbody').innerHTML = refunds
+    .sort((a,b)=>a['Receipt Amt']-b['Receipt Amt'])
+    .map(t=>{
+      const amt = Math.abs(t['Receipt Amt']);
+      const risk = amt>10000?'<span class="badge badge-r">High</span>':amt>3000?'<span class="badge badge-w">Medium</span>':'<span class="badge badge-g">Low</span>';
+      return `<tr><td>${t.DateStr.slice(5)}</td><td>${t.Department}</td><td>${t.Operator}</td><td>${t['PAY TYPE']}</td><td class="neg">-${fmt(amt,2)}</td><td>${t['Cashier Amt']}</td><td style="font-size:10px;color:var(--text2)">${t['Slot No']}</td><td>${risk}</td></tr>`;
+    }).join('');
+
+  const opRef = {};
+  refunds.forEach(t=>{ if(!opRef[t.Operator]) opRef[t.Operator]={count:0,total:0,depts:new Set()}; opRef[t.Operator].count++; opRef[t.Operator].total+=Math.abs(t['Receipt Amt']); opRef[t.Operator].depts.add(t.Department); });
+  document.getElementById('refund-op-analysis').innerHTML = `
+    <table style="width:100%;font-size:12px;border-collapse:collapse">
+      <thead><tr><th style="padding:8px;border-bottom:1px solid var(--border);color:var(--text2)">Operator</th><th style="padding:8px;border-bottom:1px solid var(--border);color:var(--text2)">Departments</th><th style="padding:8px;border-bottom:1px solid var(--border);color:var(--text2)">Refund Count</th><th style="padding:8px;border-bottom:1px solid var(--border);color:var(--text2)">Total Refund</th><th style="padding:8px;border-bottom:1px solid var(--border);color:var(--text2)">Risk</th></tr></thead>
+      <tbody>${Object.entries(opRef).sort((a,b)=>b[1].total-a[1].total).map(([op,d])=>{
+        const risk = d.total>15000?'<span class="badge badge-r">High</span>':d.total>5000?'<span class="badge badge-w">Medium</span>':'<span class="badge badge-b">Low</span>';
+        return `<tr><td style="padding:8px;border-bottom:1px solid var(--border)">${op}</td><td style="padding:8px;border-bottom:1px solid var(--border);font-size:10px;color:var(--text2)">${[...d.depts].join(', ')}</td><td style="padding:8px;border-bottom:1px solid var(--border)">${d.count}</td><td style="padding:8px;border-bottom:1px solid var(--border)" class="neg">-${fmt(d.total,2)}</td><td style="padding:8px;border-bottom:1px solid var(--border)">${risk}</td></tr>`;
+      }).join('')}</tbody>
+    </table>`;
+}
+
+let refundFilterText = '';
+function filterRefundTable(v) {
+  refundFilterText = v;
+  const rows = document.getElementById('refund-tbody').querySelectorAll('tr');
+  rows.forEach(r=>r.style.display=r.textContent.toLowerCase().includes(v.toLowerCase())?'':'none');
+}
+
+// =========================================================
+// DAILY TABLE
+// =========================================================
+function renderDailyTable() {
+  const tbody = document.getElementById('daily-tbody');
+  tbody.innerHTML = DATES.map((d,i)=>{
+    const dayData = ALL_TXN.filter(t=>t.DateStr===d);
+    const gross = dayData.filter(t=>t['Receipt Amt']>0).reduce((s,t)=>s+t['Receipt Amt'],0);
+    const ref = dayData.filter(t=>t['Receipt Amt']<0).reduce((s,t)=>s+Math.abs(t['Receipt Amt']),0);
+    const net = gross - ref;
+    const deptNets = {};
+    DEPTS.forEach(dept=>{ const v=dayData.filter(t=>t.Department===dept&&t['Receipt Amt']>0).reduce((s,t)=>s+t['Receipt Amt'],0); deptNets[dept]=v; });
+    return `<tr><td>${d.slice(5)}</td><td>${DAY_NAMES[i]}</td><td>${dayData.length}</td><td class="pos">${fmtL(deptNets['CDS CASH'])}</td><td class="pos">${fmtL(deptNets['MJPJAY CASH'])}</td><td class="pos">${fmtL(deptNets['CDS CREDIT'])}</td><td class="pos">${fmtL(deptNets['MJPJAY CREDIT'])}</td><td class="pos">${fmtL(gross)}</td><td class="neg">${ref>0?'-'+fmtL(ref):'₹0'}</td><td><strong>${fmtL(net)}</strong></td></tr>`;
+  }).join('');
+
+  // Stacked chart
+  const stackData={};
+  DEPTS.forEach(d=>{stackData[d]={};DATES.forEach(date=>stackData[d][date]=0);});
+  ALL_TXN.filter(t=>t['Receipt Amt']>0).forEach(t=>{if(stackData[t.Department]&&stackData[t.Department][t.DateStr]!==undefined)stackData[t.Department][t.DateStr]+=t['Receipt Amt'];});
+  mkChart('c-daily-stacked','bar',{
+    labels:DATE_LABELS,
+    datasets:DEPTS.map(d=>({label:d,data:DATES.map(date=>stackData[d][date]||0),backgroundColor:DEPT_COLORS[d]+'cc',borderRadius:2}))
+  },{ scales:{ x:{stacked:true,grid:{display:false},ticks:tickStyle}, y:{stacked:true,grid:gridOpts,ticks:{...tickStyle,callback:v=>fmtShort(v)}} } });
+}
+
+function setDailyView(type, btn) {
+  document.querySelectorAll('#page-daily .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const rows = document.getElementById('daily-tbody').querySelectorAll('tr');
+  rows.forEach((r,i) => {
+    if(type==='all') r.style.display='';
+    else if(type==='weekday') r.style.display=(i===2||i===3)?'none':'';
+    else r.style.display=(i===2||i===3)?'':'none';
+  });
+}
+
+// =========================================================
+// TRANSACTIONS
+// =========================================================
+let txnPage=1, txnSort='DateStr', txnDir=-1, txnSearch='';
+const TXN_PER_PAGE=20;
+
+function renderTxnTable() {
+  const dateF=document.getElementById('txn-date').value;
+  const deptF=document.getElementById('txn-dept').value;
+  const typeF=document.getElementById('txn-type').value;
+  const opF=document.getElementById('txn-op').value;
+
+  let data = ALL_TXN.filter(t=>{
+    if(dateF!=='all'&&t.DateStr!==dateF) return false;
+    if(deptF!=='all'&&t.Department!==deptF) return false;
+    if(typeF==='REFUND'&&!t.IsRefund) return false;
+    else if(typeF!=='REFUND'&&typeF!=='all'&&t['PAY TYPE']!==typeF) return false;
+    if(opF!=='all'&&t.Operator!==opF) return false;
+    if(txnSearch&&!Object.values(t).join(' ').toLowerCase().includes(txnSearch.toLowerCase())) return false;
+    return true;
+  });
+
+  data.sort((a,b)=>{
+    const av=a[txnSort]||'', bv=b[txnSort]||'';
+    return typeof av==='number'?(bv-av)*txnDir : av.localeCompare(bv)*txnDir;
+  });
+
+  document.getElementById('txn-count-label').textContent = `${data.length} records`;
+  const start=(txnPage-1)*TXN_PER_PAGE;
+  const page=data.slice(start,start+TXN_PER_PAGE);
+
+  document.getElementById('txn-tbody').innerHTML = page.map((t,i)=>{
+    const isRef = t['Receipt Amt']<0;
+    const type = isRef?'<span class="badge badge-r">REFUND</span>':t['PAY TYPE']==='CREDIT'?'<span class="badge badge-b">CREDIT</span>':t['PAY TYPE']==='CASH'?'<span class="badge badge-w">CASH</span>':'<span class="badge badge-p">UPI</span>';
+    return `<tr><td>${start+i+1}</td><td>${t.DateStr.slice(5)}</td><td>${t.Department}</td><td>${t['PAY TYPE']}</td><td>${t.Operator}</td><td class="${isRef?'neg':'pos'}">${isRef?'-':''}${fmt(Math.abs(t['Receipt Amt']),2)}</td><td>${t['Cashier Amt']}</td><td style="font-size:10px;color:var(--text2)">${t['Slot No']}</td><td>${type}</td></tr>`;
+  }).join('');
+
+  const totalPages=Math.ceil(data.length/TXN_PER_PAGE);
+  const pgEl=document.getElementById('txn-pg');
+  const pages=[];
+  for(let i=1;i<=totalPages;i++){
+    if(i===1||i===totalPages||Math.abs(i-txnPage)<=2) pages.push(`<button class="pg-btn ${i===txnPage?'active':''}" onclick="txnPage=${i};renderTxnTable()">${i}</button>`);
+    else if(pages[pages.length-1]!=='...') pages.push('...');
+  }
+  pgEl.innerHTML=pages.join('')+`<span class="pg-info">${start+1}–${Math.min(start+TXN_PER_PAGE,data.length)} / ${data.length}</span>`;
+}
+
+function initTxnOpFilter() {
+  const ops = [...new Set(ALL_TXN.map(t=>t.Operator))].sort();
+  const sel = document.getElementById('txn-op');
+  ops.forEach(op=>{ const opt=document.createElement('option'); opt.value=op; opt.textContent=op; sel.appendChild(opt); });
+}
+
+// =========================================================
+// INSIGHTS
+// =========================================================
+function renderInsights() {
+  const insights = [
+    { color:'#4f8ef7', text:'<strong>CDS CREDIT dominates at 87.1% of gross revenue (₹27.1L)</strong> — disproportionate reliance on credit collections. Monitor for collection delays and credit risk exposure.' },
+    { color:'#f75b5b', text:'<strong>MJPJAY CASH shows a critical 19.2% refund rate</strong> (₹47,223 refunded out of ₹293,011 gross). This is 6× higher than CDS CASH\'s 4% rate. Immediate review of authorisation processes recommended.' },
+    { color:'#f75b5b', text:'Operators <strong>OKESHS</strong> (₹28,264 in 6 refund entries) and <strong>NILESH</strong> (₹24,194 in 4 entries) account for 57% of all refund activity. Cross-department audit is advised.' },
+    { color:'#f7b84b', text:'<strong>May 5 (Monday)</strong> was peak day at ₹7.03L gross — 56% above the 8-day average of ₹4.50L. Likely due to bulk KOMALM credit transactions (₹358K single entry).' },
+    { color:'#3dd68c', text:'<strong>KOMALM</strong> generated ₹11.57L from only 5 transactions (avg ₹2.31L each) — highest revenue operator. These are likely institutional billing transactions.' },
+    { color:'#f75b5b', text:'<strong>May 6 recorded ₹22,770 in refunds</strong> — highest single-day refund. Three operators involved (TRUPTIK, OKESHS, GEETA). Systemic issue likely.' },
+    { color:'#4f8ef7', text:'UPI payments (₹3.15L) appear primarily in cash sheets. MJPJAY CASH has ~70% UPI share indicating strong digital adoption compared to CDS CASH (40% UPI).' },
+    { color:'#3dd68c', text:'<strong>MJPJAY CREDIT shows zero refunds</strong> with 15 clean transactions across 6 operators. This department can be benchmarked as the operational quality standard.' },
+    { color:'#f7b84b', text:'<strong>May 3 (Saturday)</strong> had only 28 transactions (lowest) vs 48 on May 2 (Friday). Weekend demand is ~42% lower — consider staffing adjustments.' },
+    { color:'#9b7cf7', text:'May 8 data is partial (morning only, 14 txns). Current ₹4.08L is on track to be among the highest daily totals given the trend, particularly with KOMALM\'s ₹2.85L credit entry.' },
+  ];
+  document.getElementById('insights-list').innerHTML = insights.map(ins=>
+    `<div class="insight-item"><div class="insight-dot" style="background:${ins.color}"></div><div class="insight-txt">${ins.text}</div></div>`
+  ).join('');
+
+  const actVals = [232215,224754,154858,449960,689886,333114,624513,407914];
+  mkChart('c-forecast','line',{
+    labels:[...DATE_LABELS,'May 9*','May 10*','May 11*'],
+    datasets:[
+      { label:'Actual', data:[...actVals,null,null,null], borderColor:'#4f8ef7', backgroundColor:'rgba(79,142,247,0.08)', tension:.4, fill:true, pointRadius:4, pointBackgroundColor:'#4f8ef7' },
+      { label:'Forecast', data:[...actVals.map(()=>null),407914,500000,540000], borderColor:'#3dd68c', borderDash:[5,4], backgroundColor:'rgba(61,214,140,0.05)', tension:.4, fill:true, pointRadius:3, pointBackgroundColor:'#3dd68c' }
+    ]
+  },{ scales:{ x:{grid:{display:false},ticks:tickStyle}, y:{grid:gridOpts,ticks:{...tickStyle,callback:v=>fmtShort(v)}} } });
+
+  document.getElementById('risk-table').innerHTML = `
+    <table style="width:100%;font-size:12px;border-collapse:collapse">
+      <thead><tr>
+        ${['Operator','Total Refunds','Refund Count','Risk Level','Action'].map(h=>`<th style="padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text2)">${h}</th>`).join('')}
+      </tr></thead>
+      <tbody>
+        <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border)">OKESHS</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)" class="neg">-₹28,264</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)">6</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)"><span class="badge badge-r">Critical</span></td><td style="padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text2)">Suspend & Audit</td></tr>
+        <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border)">NILESH</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)" class="neg">-₹24,194</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)">4</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)"><span class="badge badge-r">Critical</span></td><td style="padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text2)">Suspend & Audit</td></tr>
+        <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border)">TRUPTIK</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)" class="neg">-₹16,624</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)">4</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)"><span class="badge badge-w">High</span></td><td style="padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text2)">Review Refund Docs</td></tr>
+        <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border)">SHADIKP</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)" class="neg">-₹9,205</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)">7</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)"><span class="badge badge-w">High</span></td><td style="padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text2)">Increase Supervision</td></tr>
+        <tr><td style="padding:7px 10px;border-bottom:1px solid var(--border)">JAYSHREE</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)" class="neg">-₹7,614</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)">5</td><td style="padding:7px 10px;border-bottom:1px solid var(--border)"><span class="badge badge-b">Medium</span></td><td style="padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text2)">Monitor Closely</td></tr>
+      </tbody>
+    </table>`;
+}
+
+// =========================================================
+// EXPORT
+// =========================================================
+function exportCSV() {
+  const header = ['Date','Department','Pay Type','Operator','Receipt Amt','Cashier Amt','Is Refund','Slot No'];
+  const rows = ALL_TXN.map(t=>[t.DateStr,t.Department,t['PAY TYPE'],t.Operator,t['Receipt Amt'],t['Cashier Amt'],t.IsRefund,t['Slot No']]);
+  downloadCSV([header,...rows], 'pharmacy_transactions.csv');
+  toast('Transactions CSV downloaded!','success');
+}
+
+function exportDailyCSV() {
+  const header=['Date','Day','Transactions','Gross','Refunds','Net'];
+  const rows=DATES.map((d,i)=>{
+    const dayData=ALL_TXN.filter(t=>t.DateStr===d);
+    const gross=dayData.filter(t=>t['Receipt Amt']>0).reduce((s,t)=>s+t['Receipt Amt'],0);
+    const ref=dayData.filter(t=>t['Receipt Amt']<0).reduce((s,t)=>s+Math.abs(t['Receipt Amt']),0);
+    return [d,DAY_NAMES[i],dayData.length,gross.toFixed(2),(-ref).toFixed(2),(gross-ref).toFixed(2)];
+  });
+  downloadCSV([header,...rows],'daily_summary.csv');
+  toast('Daily CSV downloaded!','success');
+}
+
+function exportRefundCSV() {
+  const refunds=ALL_TXN.filter(t=>t['Receipt Amt']<0);
+  const header=['Date','Department','Operator','Pay Type','Refund Amount','Slot No'];
+  const rows=refunds.map(t=>[t.DateStr,t.Department,t.Operator,t['PAY TYPE'],(-t['Receipt Amt']).toFixed(2),t['Slot No']]);
+  downloadCSV([header,...rows],'refund_report.csv');
+  toast('Refund CSV downloaded!','success');
+}
+
+function exportOperatorCSV() {
+  const ops=computeOperators();
+  const header=['Rank','Operator','Revenue','Refunds','Transactions','Avg Txn'];
+  const rows=ops.map((o,i)=>[i+1,o.Operator,o.Revenue.toFixed(2),o.Refunds.toFixed(2),o.Txns,o.AvgTxn.toFixed(2)]);
+  downloadCSV([header,...rows],'operator_performance.csv');
+  toast('Operator CSV downloaded!','success');
+}
+
+function downloadCSV(rows, filename) {
+  const csv=rows.map(r=>r.map(v=>JSON.stringify(v)).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click();
+}
+
+function downloadHTML() {
+  const blob=new Blob([document.documentElement.outerHTML],{type:'text/html'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='pharmacy_analytics_dashboard.html'; a.click();
+  toast('Dashboard HTML downloaded!','success');
+}
+
+function printDashboard() { window.print(); }
+
+function handleFileDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-area').classList.remove('dragover');
+  const file=e.dataTransfer.files[0];
+  if(file) processUploadedFile(file);
+}
+
+function handleFileUpload(input) { if(input.files[0]) processUploadedFile(input.files[0]); }
+
+function processUploadedFile(file) {
+  if(!file.name.match(/\.xlsx?$/i)) { toast('Only .xlsx/.xls files supported','error'); return; }
+  toast(`File "${file.name}" received — Please use the Python backend to parse and merge new Excel data.`, 'info');
+}
+
+// =========================================================
+// GLOBAL SEARCH
+// =========================================================
+function globalSearch(v) {
+  if(!v || v.length < 2) return;
+  const matches = ALL_TXN.filter(t=>Object.values(t).join(' ').toLowerCase().includes(v.toLowerCase()));
+  if(matches.length) {
+    showPage('transactions');
+    document.querySelectorAll('.nav-item').forEach(n=>{n.classList.remove('active'); if(n.textContent.includes('Transaction')) n.classList.add('active');});
+    txnSearch = v;
+    renderTxnTable();
+    toast(`Found ${matches.length} results for "${v}"`, 'info');
+  } else toast(`No results for "${v}"`, 'error');
+}
+
+// =========================================================
+// INIT
+// =========================================================
+window.addEventListener('DOMContentLoaded', ()=>{
+  renderOverviewKPIs();
+  updateOverviewCharts();
+
+  DEPTS.forEach(d=>{
+    const id = d.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z-]/g,'');
+    buildDeptPage(id,d);
+  });
+
+  renderOperatorTable();
+  renderRefunds();
+  renderDailyTable();
+  initTxnOpFilter();
+  renderTxnTable();
+  renderInsights();
+
+  toast('Dashboard loaded — 294 transactions, May 1–8, 2026', 'success');
+});
+</script>
+</body>
+</html>
